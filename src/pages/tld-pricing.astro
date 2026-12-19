@@ -51,13 +51,13 @@ const tldFaqs = [
     category: "DNS & Hosting",
     categoryLabel: "DNS & Hosting",
     question: "Can I register a domain without purchasing web hosting?",
-    answer: "Yes! You can register and hold domains independently without buying web hosting. You receive free nameserver management, WHOIS privacy, and domain theft lock anytime, with our DNS Record Manager available as a paid add-on if needed."
+    answer: "Yes! You can register and hold domains independently without buying web hosting. You receive free nameserver management, WHOIS privacy, domain theft lock, and renewal reminders anytime."
   },
   {
     category: "DNS & Hosting",
     categoryLabel: "DNS & Hosting",
     question: "Can I connect my Hostamble domain to Shopify, WordPress, or external servers?",
-    answer: "Yes. You can point your domain to Shopify, WordPress, Wix, Webflow, or any cloud VPS for free using custom nameservers (such as Cloudflare), or add our paid DNS Record Manager to configure A, CNAME, MX, TXT, and SPF records directly."
+    answer: "Yes. You can point your domain to Shopify, WordPress, Wix, Webflow, or any cloud VPS anytime using custom nameservers directly from your client area."
   },
   {
     category: "Payment Methods",
@@ -439,7 +439,7 @@ const tldFaqItems = tldFaqs.map((item, idx) => ({ id: `tld-faq-${idx}`, ...item 
             <span class="pre-title">Domain Management Tools</span>
             <h3 class="title">Essential Domain Controls Included with Every Domain</h3>
             <p class="description mt-3">
-              Hostamble includes full nameserver management, WHOIS identity masking, and domain theft lock free with every domain — plus an optional paid DNS Record Manager when you need direct record editing.
+              Hostamble includes full nameserver management, WHOIS identity masking, domain theft lock, and renewal alerts free with every single domain.
             </p>
             <div class="mt-4">
               <a href="#tld-table" class="ace-btn">View All Domain Rates <i class="icon-arrow-right-line-right"></i></a>
@@ -508,14 +508,14 @@ const tldFaqItems = tldFaqs.map((item, idx) => ({ id: `tld-faq-${idx}`, ...item 
               <div class="service-card service-card-3 text-left shape-bg-1 bg-grey h-100">
                 <div class="inner">
                   <div class="icon">
-                    <span><i class="ri-settings-4-line"></i></span>
+                    <span><i class="ri-refresh-line"></i></span>
                   </div>
                   <div class="content">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                      <h6 class="title mb-0">DNS Record Manager</h6>
-                      <span class="badge-paid-addon">PAID ADD-ON</span>
+                      <h6 class="title mb-0">Auto-Renewal &amp; Alerts</h6>
+                      <span class="badge-free-included">FREE</span>
                     </div>
-                    <p class="description">Manage A, CNAME, MX, TXT, and SPF records directly — available as an optional paid add-on.</p>
+                    <p class="description">Automated expiration reminders and easy renewal controls keep your domain protected from accidental expiry.</p>
                   </div>
                 </div>
               </div>
