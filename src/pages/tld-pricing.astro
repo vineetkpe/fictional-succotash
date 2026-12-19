@@ -51,13 +51,13 @@ const tldFaqs = [
     category: "DNS & Hosting",
     categoryLabel: "DNS & Hosting",
     question: "Can I register a domain without purchasing web hosting?",
-    answer: "Yes! You can register and hold domains independently without buying web hosting. You still receive full access to our free Tier-IV Anycast DNS Manager, URL redirection, and custom email forwarding controls anytime."
+    answer: "Yes! You can register and hold domains independently without buying web hosting. You receive free nameserver management, WHOIS privacy, and domain theft lock anytime, with our DNS Record Manager available as a paid add-on if needed."
   },
   {
     category: "DNS & Hosting",
     categoryLabel: "DNS & Hosting",
     question: "Can I connect my Hostamble domain to Shopify, WordPress, or external servers?",
-    answer: "Yes. Every domain registered at Hostamble includes full Anycast DNS management. You can easily configure A, CNAME, MX, TXT, and SPF records to point your domain to Shopify, WordPress, Wix, Webflow, GitHub Pages, or any cloud VPS in seconds."
+    answer: "Yes. You can point your domain to Shopify, WordPress, Wix, Webflow, or any cloud VPS for free using custom nameservers (such as Cloudflare), or add our paid DNS Record Manager to configure A, CNAME, MX, TXT, and SPF records directly."
   },
   {
     category: "Payment Methods",
@@ -436,10 +436,10 @@ const tldFaqItems = tldFaqs.map((item, idx) => ({ id: `tld-faq-${idx}`, ...item 
       <div class="row align-items-center g-5">
         <div class="col-lg-5" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
           <div class="section-title text-start">
-            <span class="pre-title">Included Free of Charge</span>
-            <h3 class="title">Over ₹3,500 ($45+) Worth of Free Tools Included with Every Domain</h3>
+            <span class="pre-title">Domain Management Tools</span>
+            <h3 class="title">Essential Domain Controls Included with Every Domain</h3>
             <p class="description mt-3">
-              While other registrars charge separate annual add-on fees for basic functionality, Hostamble bundles enterprise-grade Anycast DNS, WHOIS identity masking, branded email forwarders, and theft locks free with every single domain.
+              Hostamble includes full nameserver management, WHOIS identity masking, and domain theft lock free with every domain — plus an optional paid DNS Record Manager when you need direct record editing.
             </p>
             <div class="mt-4">
               <a href="#tld-table" class="ace-btn">View All Domain Rates <i class="icon-arrow-right-line-right"></i></a>
@@ -454,14 +454,14 @@ const tldFaqItems = tldFaqs.map((item, idx) => ({ id: `tld-faq-${idx}`, ...item 
               <div class="service-card service-card-3 text-left shape-bg-1 bg-grey h-100">
                 <div class="inner">
                   <div class="icon">
-                    <span><i class="ri-flashlight-line"></i></span>
+                    <span><i class="ri-global-line"></i></span>
                   </div>
                   <div class="content">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                      <h6 class="title mb-0">Anycast DNS Control</h6>
+                      <h6 class="title mb-0">Nameserver Management</h6>
                       <span class="badge-free-included">FREE</span>
                     </div>
-                    <p class="description">Instant propagation across globally distributed Tier-IV edge nameservers for lightning-fast speeds.</p>
+                    <p class="description">Point your domain to your hosting, Cloudflare, or any custom nameservers anytime from your client area.</p>
                   </div>
                 </div>
               </div>
@@ -508,14 +508,14 @@ const tldFaqItems = tldFaqs.map((item, idx) => ({ id: `tld-faq-${idx}`, ...item 
               <div class="service-card service-card-3 text-left shape-bg-1 bg-grey h-100">
                 <div class="inner">
                   <div class="icon">
-                    <span><i class="ri-mail-send-line"></i></span>
+                    <span><i class="ri-settings-4-line"></i></span>
                   </div>
                   <div class="content">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                      <h6 class="title mb-0">Email Forwarders</h6>
-                      <span class="badge-free-included">FREE</span>
+                      <h6 class="title mb-0">DNS Record Manager</h6>
+                      <span class="badge-paid-addon">PAID ADD-ON</span>
                     </div>
-                    <p class="description">Create custom branded forwarders (e.g. info@yourdomain.com) routed straight to your existing inbox.</p>
+                    <p class="description">Manage A, CNAME, MX, TXT, and SPF records directly — available as an optional paid add-on.</p>
                   </div>
                 </div>
               </div>
@@ -567,7 +567,7 @@ const tldFaqItems = tldFaqs.map((item, idx) => ({ id: `tld-faq-${idx}`, ...item 
               </div>
               <div class="content">
                 <h6 class="title">2. Select TLD &amp; Configure</h6>
-                <p class="description">Pick your preferred extension (.com, .in, .ai) and enable free Anycast DNS and WHOIS privacy protection with a single click.</p>
+                <p class="description">Pick your preferred extension (.com, .in, .ai) and enable free WHOIS privacy protection and nameserver management with a single click.</p>
               </div>
             </div>
           </div>
@@ -722,6 +722,19 @@ const tldFaqItems = tldFaqs.map((item, idx) => ({ id: `tld-faq-${idx}`, ...item 
     background: #ecfdf5;
     color: #10b981;
     border: 1px solid rgba(16, 185, 129, 0.2);
+  }
+
+  .badge-paid-addon {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #fff7ed;
+    color: #ea580c;
+    border: 1px solid rgba(234, 88, 12, 0.22);
+    white-space: nowrap;
   }
 
   .tld-price-val {
