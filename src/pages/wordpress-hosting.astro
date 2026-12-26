@@ -2,10 +2,15 @@
 import Layout from '../layouts/Layout.astro';
 import HelpCtaBlock from '../components/HelpCtaBlock.astro';
 import InteractiveHeroIllustration from '../components/InteractiveHeroIllustration.astro';
-import { wordpressHosting, wordpressPlanSpecs } from '../data/pricing';
+import { wordpressHosting, wordpressPlanSpecs, WHMCS_CONFIG } from '../data/pricing';
 import PlanSpecsTable from '../components/PlanSpecsTable.astro';
 
 const plans = wordpressHosting.plans;
+const planList = [plans.starter, plans.essential, plans.growth, plans.prime];
+const maxSemiInrPct = Math.max(...planList.map((p) => p.pricing.semiannual?.discountInrPct ?? 0));
+const maxSemiUsdPct = Math.max(...planList.map((p) => p.pricing.semiannual?.discountUsdPct ?? 0));
+const maxAnnualInrPct = Math.max(...planList.map((p) => p.pricing.annual.discountInrPct));
+const maxAnnualUsdPct = Math.max(...planList.map((p) => p.pricing.annual.discountUsdPct));
 
 const faqSchema = {
   "@context": "https://schema.org",
@@ -13,74 +18,42 @@ const faqSchema = {
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "What is the difference between WordPress hosting and standard shared web hosting?",
+      "name": "What is included in Hostamble WordPress Hosting?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "WordPress hosting is specifically pre-configured and optimized for the WordPress CMS stack. Unlike generic shared hosting, WordPress hosting includes dedicated server-level caching (such as LiteSpeed LSCache and Redis), isolated CloudLinux PHP memory pools (256MB–512MB+), automated core and plugin updates with safety rollback checkpoints, and WordPress-specific firewall rules blocking XML-RPC exploits and brute-force login attempts."
+        "text": "Hostamble WordPress Hosting runs on cPanel with Imunify360 security protection, MySQL databases, custom email accounts, subdomains, and clearly defined storage and bandwidth allocations."
       }
     },
     {
       "@type": "Question",
-      "name": "Do I need specialized WordPress hosting, or can I use regular web hosting?",
+      "name": "How much storage and bandwidth do WordPress Hosting plans include?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "While WordPress can technically run on basic web hosting, specialized WordPress hosting significantly improves website speed, Core Web Vitals, and search engine rankings. It eliminates complex manual configurations by automating database optimization, SSL certificate provisioning, staging sandboxes, daily backups, and server-side object caching out of the box."
+        "text": "Plans scale from WordPress Starter (1 website, 5 GB storage, 100 GB monthly bandwidth) and Essential (3 websites, 15 GB storage, 500 GB bandwidth) up to Growth (10 websites, 30 GB storage, 1 TB bandwidth) and Prime (20 websites, 70 GB storage, 3 TB bandwidth)."
       }
     },
     {
       "@type": "Question",
-      "name": "How does LiteSpeed Enterprise Web Server accelerate WordPress site speed?",
+      "name": "Is automatic WordPress installation enabled?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "LiteSpeed Enterprise replaces traditional Apache web servers with an event-driven architecture that consumes minimal RAM and CPU. Combined with native LiteSpeed Cache (LSCache) and HTTP/3 QUIC protocol support, dynamic PHP pages are cached as static HTML directly at the server level, cutting server response times (TTFB) to under 100ms and handling up to 10x more concurrent visitors without slowdowns."
+        "text": "Automatic WordPress installation is currently disabled on our servers. You can upload and install WordPress directly using cPanel File Manager and phpMyAdmin/MySQL Databases, or contact our support team if you need guidance."
       }
     },
     {
       "@type": "Question",
-      "name": "How much SSD storage and RAM does an active WordPress website need?",
+      "name": "What is the renewal price for WordPress Hosting?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A standard WordPress blog or portfolio website typically uses 2 GB to 5 GB of storage including themes, core files, and plugins. An eCommerce store using WooCommerce with 500+ product images typically needs 8 GB to 25 GB of NVMe SSD storage. For memory, 256MB to 512MB of dedicated PHP memory_limit ensures seamless execution of heavy page builders like Elementor without memory exhaustion errors."
+        "text": "Initial purchase and renewal base prices are identical across all WordPress Hosting plans and billing cycles (Monthly, 6 Months, and 12 Months). There are no hidden renewal price hikes. A 1.99% transaction fee and applicable taxes may apply at checkout."
       }
     },
     {
       "@type": "Question",
-      "name": "Can I migrate an existing WordPress site without any downtime or data loss?",
+      "name": "How is my WordPress website protected?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Zero-downtime WordPress migration is achieved by copying your WordPress files (public_html) and exporting your MySQL database to the new server while your old host remains active. You can preview and test the transferred website using a temporary URL or hosts file modification before updating your domain nameservers (DNS), ensuring zero visitor interruption."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What are the best security practices to protect a WordPress website from hackers?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Essential WordPress security requires multi-layered defense: an automated Web Application Firewall (WAF) to filter malicious requests, real-time kernel-level malware scanners like Imunify360, brute-force login throttling, automated Let's Encrypt SSL encryption, disabling XML-RPC pingbacks, enforcing strong admin passwords with 2FA, and running regular offsite backups."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What is WordPress 1-Click Staging and why is it important?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "1-Click Staging creates an exact, private clone of your live WordPress website in an isolated sandbox. This allows you to safely test major WordPress core updates, new WooCommerce plugins, custom PHP functions, or theme redesigns without risking crashes on your live production site. Once validated, you can push the staged changes to your live site in a single click."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Why is server TTFB (Time to First Byte) critical for WordPress SEO rankings?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Google's Core Web Vitals prioritize fast-loading websites, and Time to First Byte (TTFB) measures how quickly your server responds to a browser request. A slow TTFB delays Largest Contentful Paint (LCP) and First Input Delay (FID). Hosting WordPress on enterprise AMD EPYC CPUs with PCIe 4.0 NVMe SSDs and LiteSpeed caching keeps TTFB under 200ms, directly improving crawl efficiency and organic search rank."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Can I run WooCommerce on standard WordPress hosting plans?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes, provided the WordPress hosting plan provides sufficient hardware isolation, high PHP memory allocation (minimum 256MB, recommended 512MB+), modern PHP 8.2/8.3 execution, and OPcache. WooCommerce requires dynamic cart operations that cannot be fully cached, so enterprise NVMe storage and fast database query execution are vital for fast checkout processing."
+        "text": "All Hostamble WordPress Hosting accounts include Imunify360 security protection, featuring a proactive Web Application Firewall (WAF), automated malware scanning, and brute-force protection."
       }
     },
     {
@@ -88,7 +61,7 @@ const faqSchema = {
       "name": "Can I host multiple WordPress websites on one hosting account?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Multi-domain WordPress hosting plans allow you to host multiple distinct websites (from 3 to 10+ domains) under a single management dashboard. Each domain maintains its own independent root directory, dedicated MySQL database, separate FTP/SFTP credentials, and auto-renewing SSL certificate."
+        "text": "Yes. Depending on your plan, you can host 1 website on Starter, 3 websites on Essential, 10 websites on Growth, or up to 20 websites on Prime, each with its own MySQL databases and email accounts."
       }
     }
   ]
@@ -96,15 +69,15 @@ const faqSchema = {
 ---
 
 <Layout 
-  title="Optimized WordPress Hosting with LiteSpeed & Free Domain | Hostamble"
-  description="Accelerate your WordPress site with LiteSpeed Turbo caching, pure NVMe SSDs, automated updates, 1-click staging, and dedicated WordPress support."
-  keywords="wordpress hosting, managed wordpress hosting, cheap wordpress hosting india, litespeed wordpress, fastest wordpress host"
+  title="WordPress Hosting from ₹69/mo (Annual) with cPanel | Hostamble"
+  description={`Host WordPress on cPanel with Imunify360 security and transparent resource limits. Plans start at ₹69/month with annual billing or ₹99/month billed monthly — identical renewal pricing, save up to ${maxAnnualInrPct}% annually.`}
+  keywords="wordpress hosting, cpanel wordpress hosting, affordable wordpress hosting india, imunify360 wordpress hosting, hostamble"
 >
   <!-- SEO & AI Chatbot Structured Data (FAQPage Schema) -->
   <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 
   <!-- =========================================================
-       HERO SECTION: High-Performance Managed WordPress (Matches Home Page)
+       HERO SECTION: WordPress Hosting
        ========================================================= -->
   <div class="slider-area banner bg-image d-flex align-items-center">
     <div class="container">
@@ -116,46 +89,46 @@ const faqSchema = {
               <!-- Eyebrow Pill -->
               <div class="hero-eyebrow-pill mb-3" data-sal="slide-up" data-sal-delay="100" data-sal-duration="800">
                 <span class="eyebrow-dot"></span>
-                <span class="eyebrow-label">MANAGED WORDPRESS HOSTING</span>
+                <span class="eyebrow-label">WORDPRESS HOSTING</span>
                 <span class="eyebrow-sep">•</span>
-                <span class="eyebrow-tag">STARTS AT <span data-inr={wordpressHosting.heroStartPrice.inr} data-usd={wordpressHosting.heroStartPrice.usd}>{wordpressHosting.heroStartPrice.inr}</span></span>
+                <span class="eyebrow-tag">STARTS AT <span data-inr={`${wordpressHosting.heroStartPrice.inr} (Annual)`} data-usd={`${wordpressHosting.heroStartPrice.usd} (Annual)`}>{wordpressHosting.heroStartPrice.inr} (Annual)</span></span>
               </div>
 
-              <!-- Perfectly Aligned Headline (Refined Size & Single Baseline) -->
+              <!-- Perfectly Aligned Headline -->
               <h1 class="hero-wp-title mb-3" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
-                Accelerate Your WordPress Site with <span class="wp-accent-text">LiteSpeed Turbo &amp; NVMe</span>
+                WordPress Hosting Built on <span class="wp-accent-text">cPanel</span>
               </h1>
 
               <p class="hero-lead-text mb-4" data-sal-delay="200" data-sal="slide-up" data-sal-duration="800">
-                Engineered for ultra-fast load times, 1-click staging, automated core updates, and 24/7 proactive security. Support for 100k+ plugins and high-converting WooCommerce stores.
+                cPanel control, Imunify360 security, clear resource allocations, and responsive WhatsApp support. Start from <span data-inr={plans.starter.pricing.monthly.inr} data-usd={plans.starter.pricing.monthly.usd}>{plans.starter.pricing.monthly.inr}</span>/mo with identical renewal pricing, or save up to <span data-inr={`${maxAnnualInrPct}%`} data-usd={`${maxAnnualUsdPct}%`}>{maxAnnualInrPct}%</span> with annual billing.
               </p>
 
               <!-- Features Pill List -->
               <div class="hero-features-list mb-4 d-flex flex-wrap gap-2" data-sal-delay="250" data-sal="slide-up" data-sal-duration="800">
                 <div class="hero-pill-badge">
-                  <i class="ri-flashlight-fill text-primary-accent"></i>
-                  <span>LiteSpeed Turbo</span>
+                  <i class="ri-dashboard-3-line text-primary-accent"></i>
+                  <span>cPanel Control</span>
                 </div>
                 <div class="hero-pill-badge">
                   <i class="ri-shield-check-fill text-success-accent"></i>
-                  <span>Imunify360 AI Shield</span>
+                  <span>Imunify360 Security</span>
                 </div>
                 <div class="hero-pill-badge">
-                  <i class="ri-git-merge-line text-warning"></i>
-                  <span>1-Click Staging</span>
+                  <i class="ri-hard-drive-2-fill text-warning"></i>
+                  <span>Up to 70 GB Storage</span>
                 </div>
                 <div class="hero-pill-badge">
                   <i class="ri-whatsapp-fill text-success"></i>
-                  <span>24/7 Expert Support</span>
+                  <span>WhatsApp Support</span>
                 </div>
               </div>
 
               <!-- Action Bar: Offer CTA Pill & Scroll Button -->
               <div class="hero-action-bar mb-4" data-sal-delay="300" data-sal="slide-up" data-sal-duration="800">
                 <a href="#plans" class="hero-offer-cta">
-                  <span class="offer-tag">SPECIAL DEAL</span>
+                  <span class="offer-tag">NO RENEWAL HIKE</span>
                   <span class="offer-label">
-                    <span class="prices" data-inr={`Get Started for ${plans.starter.pricing.biennial?.inr || plans.starter.pricing.monthly.inr}/mo`} data-usd={`Get Started for ${plans.starter.pricing.biennial?.usd || plans.starter.pricing.monthly.usd}/mo`}>Get Started for {plans.starter.pricing.biennial?.inr || plans.starter.pricing.monthly.inr}/mo</span>
+                    <span class="prices" data-inr={`Get Started for ${plans.starter.pricing.monthly.inr}/mo`} data-usd={`Get Started for ${plans.starter.pricing.monthly.usd}/mo`}>Get Started for {plans.starter.pricing.monthly.inr}/mo</span>
                     <i class="ri-arrow-right-line offer-arrow"></i>
                   </span>
                 </a>
@@ -171,20 +144,20 @@ const faqSchema = {
         <div class="col-lg-6">
           <InteractiveHeroIllustration 
             image="/assets/images/banner11.png"
-            alt="Hostamble High-Performance Managed WordPress Hosting Platform"
-            badge1Label="LiteSpeed LSCache"
-            badge1Value="10x Faster PHP Speed"
-            badge1Icon="ri-flashlight-fill"
-            badge2Label="1-Click Staging"
-            badge2Value="Instant Clone & Push"
-            badge2Tag="MANAGED WP"
-            badge2Icon="ri-git-merge-line"
-            badge3Label="Imunify360 AI"
-            badge3Value="Zero-Day WAF Protected"
-            badge3Icon="ri-shield-flash-fill"
-            badge4Label="Pure NVMe RAID-10"
-            badge4Value="3,500 MB/s Read / Write"
-            badge4Icon="ri-hard-drive-2-fill"
+            alt="Hostamble WordPress Hosting on cPanel"
+            badge1Label="cPanel Control"
+            badge1Value="Easy Management"
+            badge1Icon="ri-dashboard-3-line"
+            badge2Label="Imunify360"
+            badge2Value="WAF & Malware Shield"
+            badge2Tag="VERIFIED"
+            badge2Icon="ri-shield-flash-fill"
+            badge3Label="Custom Email"
+            badge3Value="Webmail & IMAP/SMTP"
+            badge3Icon="ri-mail-check-line"
+            badge4Label="Transparent Billing"
+            badge4Value="Identical Renewal Rates"
+            badge4Icon="ri-price-tag-3-line"
           />
         </div>
       </div>
@@ -235,222 +208,84 @@ const faqSchema = {
                   data-cycle="semiannual"
                   onclick="updatePricing('semiannual');"
                   type="button"
-                  aria-pressed="false">Semi-Annual <span class="badge-best-value ms-1">20% OFF</span></button>
-              </li>
-              <li class="nav-item">
-                <button
-                  class="nav-link"
-                  id="annual-plan-btn"
-                  data-cycle="annual"
-                  onclick="updatePricing('annual');"
-                  type="button"
-                  aria-pressed="false">Annual <span class="badge-best-value ms-1">36% OFF</span></button>
+                  aria-pressed="false">6 Months <span class="badge-best-value ms-1" data-inr={`Up to ${maxSemiInrPct}% OFF`} data-usd={`Up to ${maxSemiUsdPct}% OFF`}>Up to {maxSemiInrPct}% OFF</span></button>
               </li>
               <li class="nav-item">
                 <button
                   class="nav-link active"
-                  id="biennial-plan-btn"
-                  data-cycle="biennial"
-                  onclick="updatePricing('biennial');"
+                  id="annual-plan-btn"
+                  data-cycle="annual"
+                  onclick="updatePricing('annual');"
                   type="button"
-                  aria-pressed="true">2 Years <span class="badge-best-value ms-1">54% OFF</span></button>
+                  aria-pressed="true">12 Months <span class="badge-best-value ms-1" data-inr={`Best Value • Up to ${maxAnnualInrPct}% OFF`} data-usd={`Best Value • Up to ${maxAnnualUsdPct}% OFF`}>Best Value • Up to {maxAnnualInrPct}% OFF</span></button>
               </li>
             </ul>
           </div>
         </div>
       </div>
 
-      <!-- Top Special Offer Banner (Theme Native) -->
-      <div class="pricing-domain-offer free-domain" data-sal="slide-up" data-sal-delay="100" data-sal-duration="800">
-        <div class="domain-offer-inner">
-          <span class="offer-tag">
-            <i class="ri-gift-line"></i> FREE DOMAIN
-          </span>
-          <div class="offer-content">
-            <span class="offer-headline"><strong>Special Offer:</strong> 1 Free domain registration (.shop, .site, .fun, .sbs, .space) included with 2-Year plans for the first year.</span>
-            <span class="offer-subtext">Domain renewal charged separately from year two. Applicable taxes extra.</span>
-          </div>
-        </div>
-      </div>
-
       <div class="row g-4 mt-3 four-planss">
-        <!-- Starter Plan -->
-        <div class="col-xl-3 col-lg-6 col-md-6 col-12 d-flex" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
-          <div class="pricing-table">
-            <div class="pricing-header">
-              <h3 class="title">Starter</h3>
-              <div class="price-wrap">
-                <div class="biennial-pricing" style="display: block;">
-                  <span class="amount" data-inr={plans.starter.pricing.biennial?.inr} data-usd={plans.starter.pricing.biennial?.usd}>{plans.starter.pricing.biennial?.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="monthly-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.starter.pricing.monthly.inr} data-usd={plans.starter.pricing.monthly.usd}>{plans.starter.pricing.monthly.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="semiannual-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.starter.pricing.semiannual?.inr} data-usd={plans.starter.pricing.semiannual?.usd}>{plans.starter.pricing.semiannual?.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="annual-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.starter.pricing.annual.inr} data-usd={plans.starter.pricing.annual.usd}>{plans.starter.pricing.annual.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-              </div>
-            </div>
-            <div class="pricing-body">
-              <ul class="list-item">
-                <li style="color: #000; font-weight: bold;">1 WordPress website</li>
-                <li style="color: #000; font-weight: bold;">5 GB NVMe SSD storage</li>
-                <li style="color: #000; font-weight: bold;">50 GB monthly bandwidth</li>
-                <li style="color: #000; font-weight: bold;">1 email account — 500 MB</li>
-                <li style="color: #000; font-weight: bold;">Free SSL certificate</li>
-                <li style="color: #000; font-weight: bold;">WordPress + Softaculous with automatic core updates</li>
-                <li style="color: #000; font-weight: bold;">LiteSpeed Server + configured LiteSpeed Cache</li>
-                <li style="color: #000; font-weight: bold;">Imunify360 security protection</li>
-                <li style="color: #000; font-weight: bold;">Daily backups — 3-day retention</li>
-                <li class="free-domain" style="color: #000; font-weight: bold;">1 domain free for 1 year — two-year plan only</li>
-              </ul>
-            </div>
-            <div class="pricing-btn">
-              <a class="ace-btn btn-dark" data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=36" href="https://hostamble.com/dash/cart.php?a=add&pid=36&billingcycle=biennially">Buy Now<i class="icon-arrow-right-line-right"></i></a>
-            </div>
-          </div>
-        </div>
-
-        <!-- Essential Plan -->
-        <div class="col-xl-3 col-lg-6 col-md-6 col-12 d-flex" data-sal-delay="200" data-sal="slide-up" data-sal-duration="800">
-          <div class="pricing-table active">
-            <div class="pricing-header">
-              <div class="ace-badge"><span><i class="ri-star-fill" style="font-size: 11px;"></i> Recommended</span></div>
-              <h3 class="title">Essential</h3>
-              <div class="price-wrap">
-                <div class="biennial-pricing" style="display: block;">
-                  <span class="amount" data-inr={plans.essential.pricing.biennial?.inr} data-usd={plans.essential.pricing.biennial?.usd}>{plans.essential.pricing.biennial?.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="monthly-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.essential.pricing.monthly.inr} data-usd={plans.essential.pricing.monthly.usd}>{plans.essential.pricing.monthly.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="semiannual-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.essential.pricing.semiannual?.inr} data-usd={plans.essential.pricing.semiannual?.usd}>{plans.essential.pricing.semiannual?.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="annual-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.essential.pricing.annual.inr} data-usd={plans.essential.pricing.annual.usd}>{plans.essential.pricing.annual.inr}</span>
-                  <span class="duration">/Monthly</span>
+        {planList.map((plan, index) => (
+          <div class="col-xl-3 col-lg-6 col-md-6 col-12 d-flex" data-sal-delay={150 + index * 50} data-sal="slide-up" data-sal-duration="800">
+            <div class={`pricing-table${plan.isPopular ? ' active' : ''}`}>
+              <div class="pricing-header">
+                {plan.isPopular && (
+                  <div class="ace-badge"><span><i class="ri-star-fill" style="font-size: 11px;"></i> Most Popular</span></div>
+                )}
+                <h3 class="title">{plan.name}</h3>
+                <p class="plan-tagline" style="font-size: 13px; color: #64748b; margin: 4px 0 12px;">{plan.tagline}</p>
+                <div class="price-wrap">
+                  <div class="monthly-pricing" style="display: none;">
+                    <div class="price-main-row">
+                      <span class="amount" data-inr={plan.pricing.monthly.inr} data-usd={plan.pricing.monthly.usd}>{plan.pricing.monthly.inr}</span>
+                      <span class="duration">/mo</span>
+                    </div>
+                    <div class="plan-billing-sub">
+                      <span class="billing-total-line" data-inr={plan.pricing.monthly.totalInr} data-usd={plan.pricing.monthly.totalUsd}>{plan.pricing.monthly.totalInr}</span>
+                      <span class="billing-renew-line" data-inr={plan.pricing.monthly.renewalInr} data-usd={plan.pricing.monthly.renewalUsd}>{plan.pricing.monthly.renewalInr}</span>
+                    </div>
+                  </div>
+                  <div class="semiannual-pricing" style="display: none;">
+                    <div class="price-main-row">
+                      <span class="amount" data-inr={plan.pricing.semiannual?.inr} data-usd={plan.pricing.semiannual?.usd}>{plan.pricing.semiannual?.inr}</span>
+                      <span class="duration">/mo</span>
+                      <span class="plan-save-badge" data-inr={plan.pricing.semiannual?.discountInr} data-usd={plan.pricing.semiannual?.discountUsd}>{plan.pricing.semiannual?.discountInr}</span>
+                    </div>
+                    <div class="plan-billing-sub">
+                      <span class="billing-total-line" data-inr={plan.pricing.semiannual?.totalInr} data-usd={plan.pricing.semiannual?.totalUsd}>{plan.pricing.semiannual?.totalInr}</span>
+                      <span class="billing-renew-line" data-inr={plan.pricing.semiannual?.renewalInr} data-usd={plan.pricing.semiannual?.renewalUsd}>{plan.pricing.semiannual?.renewalInr}</span>
+                    </div>
+                  </div>
+                  <div class="annual-pricing" style="display: block;">
+                    <div class="price-main-row">
+                      <span class="amount" data-inr={plan.pricing.annual.inr} data-usd={plan.pricing.annual.usd}>{plan.pricing.annual.inr}</span>
+                      <span class="duration">/mo</span>
+                      <span class="plan-save-badge" data-inr={plan.pricing.annual.discountInr} data-usd={plan.pricing.annual.discountUsd}>{plan.pricing.annual.discountInr}</span>
+                    </div>
+                    <div class="plan-billing-sub">
+                      <span class="billing-total-line" data-inr={plan.pricing.annual.totalInr} data-usd={plan.pricing.annual.totalUsd}>{plan.pricing.annual.totalInr}</span>
+                      <span class="billing-renew-line" data-inr={plan.pricing.annual.renewalInr} data-usd={plan.pricing.annual.renewalUsd}>{plan.pricing.annual.renewalInr}</span>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="pricing-body">
-              <ul class="list-item">
-                <li style="color: #000; font-weight: bold;">3 WordPress websites</li>
-                <li style="color: #000; font-weight: bold;">20 GB NVMe SSD storage</li>
-                <li style="color: #000; font-weight: bold;">100 GB monthly bandwidth</li>
-                <li style="color: #000; font-weight: bold;">3 email accounts — 1 GB each</li>
-                <li style="color: #000; font-weight: bold;">Free SSL for all hosted websites</li>
-                <li style="color: #000; font-weight: bold;">WordPress + Softaculous with automatic core updates</li>
-                <li style="color: #000; font-weight: bold;">LiteSpeed Server + configured LiteSpeed Cache</li>
-                <li style="color: #000; font-weight: bold;">Imunify360 security protection</li>
-                <li style="color: #000; font-weight: bold;">Daily backups — 7-day retention</li>
-                <li class="free-domain" style="color: #000; font-weight: bold;">1 domain free for 1 year — two-year plan only</li>
-              </ul>
-            </div>
-            <div class="pricing-btn">
-              <a class="ace-btn" data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=37" href="https://hostamble.com/dash/cart.php?a=add&pid=37&billingcycle=biennially">Buy Now<i class="icon-arrow-right-line-right"></i></a>
-            </div>
-          </div>
-        </div>
-
-        <!-- Growth Plan -->
-        <div class="col-xl-3 col-lg-6 col-md-6 col-12 d-flex" data-sal-delay="250" data-sal="slide-up" data-sal-duration="800">
-          <div class="pricing-table">
-            <div class="pricing-header">
-              <h3 class="title">Growth</h3>
-              <div class="price-wrap">
-                <div class="biennial-pricing" style="display: block;">
-                  <span class="amount" data-inr={plans.growth.pricing.biennial?.inr} data-usd={plans.growth.pricing.biennial?.usd}>{plans.growth.pricing.biennial?.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="monthly-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.growth.pricing.monthly.inr} data-usd={plans.growth.pricing.monthly.usd}>{plans.growth.pricing.monthly.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="semiannual-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.growth.pricing.semiannual?.inr} data-usd={plans.growth.pricing.semiannual?.usd}>{plans.growth.pricing.semiannual?.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="annual-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.growth.pricing.annual.inr} data-usd={plans.growth.pricing.annual.usd}>{plans.growth.pricing.annual.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
+              <div class="pricing-body">
+                <ul class="list-item">
+                  {plan.features.map((feat) => (
+                    <li style="color: #000; font-weight: bold;">{feat}</li>
+                  ))}
+                </ul>
+              </div>
+              <div class="pricing-btn">
+                <a class={`ace-btn${plan.isPopular ? '' : ' btn-dark'}`} data-base-url={`https://hostamble.com/dash/cart.php?a=add&pid=${plan.productId}`} href={plan.pricing.annual.cartUrl}>Buy Now<i class="icon-arrow-right-line-right"></i></a>
               </div>
             </div>
-            <div class="pricing-body">
-              <ul class="list-item">
-                <li style="color: #000; font-weight: bold;">10 WordPress websites</li>
-                <li style="color: #000; font-weight: bold;">40 GB NVMe SSD storage</li>
-                <li style="color: #000; font-weight: bold;">250 GB monthly bandwidth</li>
-                <li style="color: #000; font-weight: bold;">10 email accounts — 1 GB each</li>
-                <li style="color: #000; font-weight: bold;">Free SSL for all hosted websites</li>
-                <li style="color: #000; font-weight: bold;">WordPress + Softaculous with automatic core updates</li>
-                <li style="color: #000; font-weight: bold;">LiteSpeed Server + configured LiteSpeed Cache</li>
-                <li style="color: #000; font-weight: bold;">Imunify360 security protection</li>
-                <li style="color: #000; font-weight: bold;">Daily backups — 7-day retention</li>
-                <li class="free-domain" style="color: #000; font-weight: bold;">1 domain free for 1 year — two-year plan only</li>
-              </ul>
-            </div>
-            <div class="pricing-btn">
-              <a class="ace-btn btn-dark" data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=38" href="https://hostamble.com/dash/cart.php?a=add&pid=38&billingcycle=biennially">Buy Now<i class="icon-arrow-right-line-right"></i></a>
-            </div>
           </div>
-        </div>
-
-        <!-- Prime Plan -->
-        <div class="col-xl-3 col-lg-6 col-md-6 col-12 d-flex" data-sal-delay="300" data-sal="slide-up" data-sal-duration="800">
-          <div class="pricing-table">
-            <div class="pricing-header">
-              <h3 class="title">Prime</h3>
-              <div class="price-wrap">
-                <div class="biennial-pricing" style="display: block;">
-                  <span class="amount" data-inr={plans.prime.pricing.biennial?.inr} data-usd={plans.prime.pricing.biennial?.usd}>{plans.prime.pricing.biennial?.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="monthly-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.prime.pricing.monthly.inr} data-usd={plans.prime.pricing.monthly.usd}>{plans.prime.pricing.monthly.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="semiannual-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.prime.pricing.semiannual?.inr} data-usd={plans.prime.pricing.semiannual?.usd}>{plans.prime.pricing.semiannual?.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-                <div class="annual-pricing" style="display: none;">
-                  <span class="amount" data-inr={plans.prime.pricing.annual.inr} data-usd={plans.prime.pricing.annual.usd}>{plans.prime.pricing.annual.inr}</span>
-                  <span class="duration">/Monthly</span>
-                </div>
-              </div>
-            </div>
-            <div class="pricing-body">
-              <ul class="list-item">
-                <li style="color: #000; font-weight: bold;">20 WordPress websites</li>
-                <li style="color: #000; font-weight: bold;">100 GB NVMe SSD storage</li>
-                <li style="color: #000; font-weight: bold;">500 GB monthly bandwidth</li>
-                <li style="color: #000; font-weight: bold;">20 email accounts — 1 GB each</li>
-                <li style="color: #000; font-weight: bold;">Free SSL for all hosted websites</li>
-                <li style="color: #000; font-weight: bold;">WordPress + Softaculous with automatic core updates</li>
-                <li style="color: #000; font-weight: bold;">LiteSpeed Server + configured LiteSpeed Cache</li>
-                <li style="color: #000; font-weight: bold;">Imunify360 security protection</li>
-                <li style="color: #000; font-weight: bold;">Daily backups — 14-day retention</li>
-                <li class="free-domain" style="color: #000; font-weight: bold;">1 domain free for 1 year — two-year plan only</li>
-              </ul>
-            </div>
-            <div class="pricing-btn">
-              <a class="ace-btn btn-dark" data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=39" href="https://hostamble.com/dash/cart.php?a=add&pid=39&billingcycle=biennially">Buy Now<i class="icon-arrow-right-line-right"></i></a>
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
+      <p class="pricing-tax-note text-center mt-4 mb-0">
+        {WHMCS_CONFIG.pricingDisclosure}
+      </p>
 
       <!-- Technical Comparison Specs Table -->
       <PlanSpecsTable title="WordPress Hosting Technical Specifications" specs={wordpressPlanSpecs} />
@@ -461,7 +296,7 @@ const faqSchema = {
   </script>
 
   <!-- =========================================================
-       FEATURES: "It Just Works Auto-magically" (Sticky Stacking Showcase)
+       FEATURES: "Genuine cPanel WordPress Environment" (Sticky Stacking Showcase)
        ========================================================= -->
   <div class="aceorbit-service ace-service-area ace-section-gap bg-color-white position-relative border-bottom" id="managed-features">
     <div class="container aceorbit-animated-shape">
@@ -470,10 +305,10 @@ const faqSchema = {
         <!-- LEFT COLUMN: Locked Still while scrolling -->
         <div class="sticky-left-col">
           <div class="section-title text-start" data-sal="slide-up" data-sal-delay="150" data-sal-duration="800">
-            <span class="pre-title">MANAGED AUTOMATION</span>
-            <h3 class="title">WordPress Hosting That Just Works — Auto-Magically</h3>
+            <span class="pre-title">VERIFIED PLATFORM</span>
+            <h3 class="title">WordPress Hosting with cPanel &amp; Clear Limits</h3>
             <p class="description mt-3">
-              Reliable cloud infrastructure, managed WordPress environments, and high-security web solutions built for scale. No manual server configuration, complex terminal commands, or security headaches. Every technical task is handled automatically under the hood so you can focus on building your business.
+              Every WordPress plan gives you cPanel access, Imunify360 security protection, and transparent resource allocations. Manage files, MySQL databases, subdomains, and domain emails without surprise renewal hikes.
             </p>
           </div>
 
@@ -484,8 +319,8 @@ const faqSchema = {
                 <i class="ri-shield-check-line" aria-hidden="true"></i>
               </div>
               <div>
-                <h6 class="mb-0 reassurance-title">99.9% Zero Downtime</h6>
-                <span class="reassurance-sub">Tier-4 Certified Datacenter Fleet</span>
+                <h6 class="mb-0 reassurance-title">Imunify360 Security</h6>
+                <span class="reassurance-sub">Proactive WAF &amp; Malware Scanning</span>
               </div>
             </div>
 
@@ -495,7 +330,7 @@ const faqSchema = {
               </div>
               <div>
                 <h6 class="mb-0 reassurance-title">WhatsApp Support</h6>
-                <span class="reassurance-sub">Fast WhatsApp &amp; Dedicated Assistance</span>
+                <span class="reassurance-sub">Fast WhatsApp &amp; Ticket Assistance</span>
               </div>
             </div>
           </div>
@@ -509,7 +344,7 @@ const faqSchema = {
         <div class="moving-right-col">
           <div class="services-stack-list wp-stack-list">
             
-            <!-- 01: Auto-Setup -->
+            <!-- 01: Genuine cPanel -->
             <div 
               class="service-card service-card-3 text-left shape-bg-1 bg-grey stack-card is-active"
               style="--card-index: 0;"
@@ -518,23 +353,23 @@ const faqSchema = {
               <div class="inner">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                   <div class="icon m-0">
-                    <span><i class="ri-magic-line" aria-hidden="true"></i></span>
+                    <span><i class="ri-dashboard-3-line" aria-hidden="true"></i></span>
                   </div>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-primary px-3 py-1 rounded-pill small font-weight-bold">ZERO CONFIG</span>
+                    <span class="badge bg-light text-primary px-3 py-1 rounded-pill small font-weight-bold">CONTROL PANEL</span>
                     <span class="service-idx-badge">01</span>
                   </div>
                 </div>
                 <div class="content">
-                  <h6 class="title font-weight-bold">1-Click Auto-Setup</h6>
+                  <h6 class="title font-weight-bold">cPanel Dashboard Access</h6>
                   <p class="description">
-                    Pre-configured with the latest stable WordPress, PHP 8.3, and optimized MariaDB databases. Your website is ready for content within 60 seconds of checkout.
+                    Manage your WordPress files via File Manager, configure MySQL databases and phpMyAdmin, add subdomains, and control DNS records from a familiar cPanel dashboard.
                   </p>
                 </div>
               </div>
             </div>
 
-            <!-- 02: Auto-Updates -->
+            <!-- 02: Imunify360 Security -->
             <div 
               class="service-card service-card-3 text-left shape-bg-2 bg-grey stack-card"
               style="--card-index: 1;"
@@ -543,23 +378,23 @@ const faqSchema = {
               <div class="inner">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                   <div class="icon m-0">
-                    <span><i class="ri-refresh-line" aria-hidden="true"></i></span>
+                    <span><i class="ri-shield-flash-line" aria-hidden="true"></i></span>
                   </div>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-secondary px-3 py-1 rounded-pill small font-weight-bold">SAFE UPDATES</span>
+                    <span class="badge bg-light text-primary px-3 py-1 rounded-pill small font-weight-bold">VERIFIED WAF</span>
                     <span class="service-idx-badge">02</span>
                   </div>
                 </div>
                 <div class="content">
-                  <h6 class="title font-weight-bold">Smart Auto-Updates</h6>
+                  <h6 class="title font-weight-bold">Imunify360 Security Protection</h6>
                   <p class="description">
-                    WordPress core, themes, and plugins update automatically in the background. Automated restore checkpoints ensure immediate rollback if any plugin conflicts arise.
+                    Proactive Web Application Firewall (WAF), real-time malware scanning, and brute-force login protection help safeguard your WordPress sites and databases.
                   </p>
                 </div>
               </div>
             </div>
 
-            <!-- 03: Auto-Caching -->
+            <!-- 03: Transparent WHM Quotas -->
             <div 
               class="service-card service-card-3 text-left shape-bg-1 bg-grey stack-card"
               style="--card-index: 2;"
@@ -568,23 +403,23 @@ const faqSchema = {
               <div class="inner">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                   <div class="icon m-0">
-                    <span><i class="ri-flashlight-line" aria-hidden="true"></i></span>
+                    <span><i class="ri-hard-drive-2-line" aria-hidden="true"></i></span>
                   </div>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-primary px-3 py-1 rounded-pill small font-weight-bold">10X FASTER</span>
+                    <span class="badge bg-light text-secondary px-3 py-1 rounded-pill small font-weight-bold">CLEAR QUOTAS</span>
                     <span class="service-idx-badge">03</span>
                   </div>
                 </div>
                 <div class="content">
-                  <h6 class="title font-weight-bold">LiteSpeed Auto-Caching</h6>
+                  <h6 class="title font-weight-bold">Clear Storage &amp; Bandwidth Quotas</h6>
                   <p class="description">
-                    Pre-activated LiteSpeed LSCache and Redis object caching store dynamic PHP requests at the server level, delivering instant page loads and sub-second TTFB.
+                    Every plan lists exact allocations from 5 GB to 70 GB storage and 100 GB to 3 TB monthly bandwidth, with up to 50 MySQL databases on WordPress Prime.
                   </p>
                 </div>
               </div>
             </div>
 
-            <!-- 04: Auto-Backups -->
+            <!-- 04: Business Email Included -->
             <div 
               class="service-card service-card-3 text-left shape-bg-2 bg-grey stack-card"
               style="--card-index: 3;"
@@ -593,23 +428,23 @@ const faqSchema = {
               <div class="inner">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                   <div class="icon m-0">
-                    <span><i class="ri-history-line" aria-hidden="true"></i></span>
+                    <span><i class="ri-mail-check-line" aria-hidden="true"></i></span>
                   </div>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-secondary px-3 py-1 rounded-pill small font-weight-bold">DAILY OFFSITE</span>
+                    <span class="badge bg-light text-secondary px-3 py-1 rounded-pill small font-weight-bold">DOMAIN EMAIL</span>
                     <span class="service-idx-badge">04</span>
                   </div>
                 </div>
                 <div class="content">
-                  <h6 class="title font-weight-bold">JetBackup 5 Daily Snapshots</h6>
+                  <h6 class="title font-weight-bold">Custom Domain Email Accounts</h6>
                   <p class="description">
-                    Automated daily offsite backups preserve your entire website, files, databases, and emails. Restore individual components or entire sites with 1-click self-service.
+                    Create 1 to 20 branded email accounts directly inside cPanel with webmail and IMAP/SMTP access.
                   </p>
                 </div>
               </div>
             </div>
 
-            <!-- 05: Auto-Secured -->
+            <!-- 05: Multi-Site Ready -->
             <div 
               class="service-card service-card-3 text-left shape-bg-1 bg-grey stack-card"
               style="--card-index: 4;"
@@ -618,23 +453,23 @@ const faqSchema = {
               <div class="inner">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                   <div class="icon m-0">
-                    <span><i class="ri-shield-flash-line" aria-hidden="true"></i></span>
+                    <span><i class="ri-global-line" aria-hidden="true"></i></span>
                   </div>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-primary px-3 py-1 rounded-pill small font-weight-bold">AI WAF SHIELD</span>
+                    <span class="badge bg-light text-primary px-3 py-1 rounded-pill small font-weight-bold">UP TO 20 SITES</span>
                     <span class="service-idx-badge">05</span>
                   </div>
                 </div>
                 <div class="content">
-                  <h6 class="title font-weight-bold">Imunify360 AI Defense</h6>
+                  <h6 class="title font-weight-bold">Multi-Domain &amp; Subdomains</h6>
                   <p class="description">
-                    Multi-layer real-time malware scanner, automated cleanup, and proactive Web Application Firewall (WAF) blocking botnets, SQL injection, and zero-day exploits.
+                    Start with 1 website on Starter or scale to 3, 10, or 20 websites with subdomains and custom domains under one account.
                   </p>
                 </div>
               </div>
             </div>
 
-            <!-- 06: 1-Click Staging & Cloning -->
+            <!-- 06: Identical Renewal Pricing -->
             <div 
               class="service-card service-card-3 text-left shape-bg-2 bg-grey stack-card"
               style="--card-index: 5;"
@@ -643,17 +478,17 @@ const faqSchema = {
               <div class="inner">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                   <div class="icon m-0">
-                    <span><i class="ri-git-merge-line" aria-hidden="true"></i></span>
+                    <span><i class="ri-price-tag-3-line" aria-hidden="true"></i></span>
                   </div>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-secondary px-3 py-1 rounded-pill small font-weight-bold">SANDBOX READY</span>
+                    <span class="badge bg-light text-secondary px-3 py-1 rounded-pill small font-weight-bold">NO HIKES</span>
                     <span class="service-idx-badge">06</span>
                   </div>
                 </div>
                 <div class="content">
-                  <h6 class="title font-weight-bold">1-Click Staging &amp; Cloning</h6>
+                  <h6 class="title font-weight-bold">Identical Purchase &amp; Renewal Rates</h6>
                   <p class="description">
-                    Clone your production site to a private staging environment to test new themes, plugins, and custom PHP code. Push changes live safely with zero downtime.
+                    Choose Monthly, 6 Months, or 12 Months billing. Your renewal base price matches your initial purchase rate, with transparent fee and tax disclosure at checkout.
                   </p>
                 </div>
               </div>
@@ -684,17 +519,17 @@ const faqSchema = {
   </div>
 
   <!-- =========================================================
-       USE CASES: "Build Anything" (WooCommerce, Blogs, Portals, Corporate)
+       USE CASES: "Build Anything" (WooCommerce, Blogs, Portals, Business)
        ========================================================= -->
   <div class="ace-services-area bg-image ace-section-gap">
     <div class="container aceorbit-animated-shape">
       <div class="row g-5">
         <div class="col-lg-12">
           <div class="section-title text-center" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
-            <span class="pre-title">POWERS OVER 43% OF THE WEB</span>
-            <h3 class="title">Build Anything — From Personal Blogs to Enterprise WooCommerce Stores</h3>
+            <span class="pre-title">FLEXIBLE CPANEL HOSTING</span>
+            <h3 class="title">Host Blogs, WooCommerce Stores &amp; Client WordPress Sites</h3>
             <p class="description mx-auto mt-2" style="max-width: 680px;">
-              WordPress provides infinite flexibility with over 60,000+ plugins and themes. Hostamble gives you the enterprise infrastructure and speed to scale any project.
+              Choose the storage, bandwidth, and website allocation that fits your WordPress project, backed by cPanel management and Imunify360 protection.
             </p>
           </div>
         </div>
@@ -705,88 +540,96 @@ const faqSchema = {
         <div class="col-lg-6 col-md-6 col-12" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
           <div class="service-card service-card-1 text-left h-100 p-4">
             <div class="inner">
-              <div class="icon d-flex align-items-center gap-3 mb-3">
-                <span><i class="ri-shopping-cart-2-fill"></i></span>
-                <div>
-                  <h6 class="title mb-0">High-Converting WooCommerce Stores</h6>
-                  <span class="badge bg-light text-primary px-2 py-0.5 rounded-pill small">ECOMMERCE READY</span>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="icon flex-shrink-0 mb-0">
+                  <span><i class="ri-shopping-cart-2-fill"></i></span>
+                </div>
+                <div class="flex-grow-1">
+                  <h6 class="title mb-1">Online Stores &amp; WooCommerce</h6>
+                  <span class="badge bg-light text-primary px-2 py-1 rounded-pill small">ECOMMERCE READY</span>
                 </div>
               </div>
               <div class="content">
                 <p class="description">
-                  High PHP memory allocations, fast MariaDB query execution, and server-level caching ensure lightning-fast product pages, responsive checkout, and zero slowdowns during flash sales.
+                  Allocate 15 GB to 70 GB of storage and up to 50 MySQL databases for product catalogs, customer orders, and shop extensions on Essential, Growth, and Prime plans.
                 </p>
                 <div class="small font-weight-bold text-primary mt-2">
-                  <i class="ri-speed-up-line me-1"></i> Sub-Second Shopping Cart Response
+                  <i class="ri-database-2-line me-1"></i> Up to 50 MySQL Databases
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 2: High-Traffic Blogs & Publishing -->
+        <!-- 2: Blogs & Content Sites -->
         <div class="col-lg-6 col-md-6 col-12" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
           <div class="service-card service-card-1 text-left h-100 p-4">
             <div class="inner">
-              <div class="icon d-flex align-items-center gap-3 mb-3">
-                <span><i class="ri-article-fill"></i></span>
-                <div>
-                  <h6 class="title mb-0">High-Traffic Blogs &amp; Publishing</h6>
-                  <span class="badge bg-light text-success px-2 py-0.5 rounded-pill small">PUBLISHING SCALE</span>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="icon flex-shrink-0 mb-0">
+                  <span><i class="ri-article-fill"></i></span>
+                </div>
+                <div class="flex-grow-1">
+                  <h6 class="title mb-1">Personal Blogs &amp; Content Sites</h6>
+                  <span class="badge bg-light text-success px-2 py-1 rounded-pill small">STARTER &amp; ESSENTIAL</span>
                 </div>
               </div>
               <div class="content">
                 <p class="description">
-                  Sub-second TTFB, full compatibility with Google AMP and SEO plugins (RankMath, Yoast), plus integrated CDN edge delivery handling millions of monthly impressions effortlessly.
+                  Launch a personal blog or portfolio on WordPress Starter with 5 GB storage and 100 GB monthly bandwidth, or upgrade anytime as your content library grows.
                 </p>
                 <div class="small font-weight-bold text-success mt-2">
-                  <i class="ri-line-chart-line me-1"></i> 99.99% Uptime During Traffic Spikes
+                  <i class="ri-line-chart-line me-1"></i> 100 GB to 3 TB Monthly Bandwidth
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 3: Agency & Client Portals -->
+        <!-- 3: Multi-Site & Agency Projects -->
         <div class="col-lg-6 col-md-6 col-12" data-sal-delay="200" data-sal="slide-up" data-sal-duration="800">
           <div class="service-card service-card-1 text-left h-100 p-4">
             <div class="inner">
-              <div class="icon d-flex align-items-center gap-3 mb-3">
-                <span><i class="ri-layout-masonry-fill"></i></span>
-                <div>
-                  <h6 class="title mb-0">Agency &amp; Client Staging Portals</h6>
-                  <span class="badge bg-light text-warning px-2 py-0.5 rounded-pill small">AGENCY TOOLING</span>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="icon flex-shrink-0 mb-0">
+                  <span><i class="ri-layout-masonry-fill"></i></span>
+                </div>
+                <div class="flex-grow-1">
+                  <h6 class="title mb-1">Multi-Site &amp; Agency Projects</h6>
+                  <span class="badge bg-light text-warning px-2 py-1 rounded-pill small">GROWTH &amp; PRIME</span>
                 </div>
               </div>
               <div class="content">
                 <p class="description">
-                  Build and showcase client sites in private staging environments. Push updates live with one click without downtime, and hand over genuine, unbranded cPanel control.
+                  Manage up to 10 websites on Growth or 20 websites on Prime under one cPanel account, with dedicated subdomains and databases for every project.
                 </p>
                 <div class="small font-weight-bold text-warning mt-2">
-                  <i class="ri-git-merge-line me-1"></i> 1-Click Push-to-Live Architecture
+                  <i class="ri-global-line me-1"></i> Up to 20 Websites Supported
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 4: Corporate & Business Websites -->
+        <!-- 4: Business Websites -->
         <div class="col-lg-6 col-md-6 col-12" data-sal-delay="200" data-sal="slide-up" data-sal-duration="800">
           <div class="service-card service-card-1 text-left h-100 p-4">
             <div class="inner">
-              <div class="icon d-flex align-items-center gap-3 mb-3">
-                <span><i class="ri-building-4-fill"></i></span>
-                <div>
-                  <h6 class="title mb-0">Corporate &amp; Enterprise Websites</h6>
-                  <span class="badge bg-light text-info px-2 py-0.5 rounded-pill small">ENTERPRISE GRADE</span>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="icon flex-shrink-0 mb-0">
+                  <span><i class="ri-building-4-fill"></i></span>
+                </div>
+                <div class="flex-grow-1">
+                  <h6 class="title mb-1">Company &amp; Business Websites</h6>
+                  <span class="badge bg-light text-info px-2 py-1 rounded-pill small">BUSINESS READY</span>
                 </div>
               </div>
               <div class="content">
                 <p class="description">
-                  Rock-solid stability backed by an uptime SLA, professional custom business emails on your domain, automated Wildcard SSL certificates, and Tier-III Indian low-latency network routes.
+                  Pair your WordPress website with branded domain email accounts and Imunify360 WAF protection at transparent renewal pricing.
                 </p>
                 <div class="small font-weight-bold text-info mt-2">
-                  <i class="ri-shield-check-fill me-1"></i> 256-Bit TLS &amp; Proactive WAF Defense
+                  <i class="ri-shield-check-fill me-1"></i> Imunify360 WAF &amp; Malware Scanning
                 </div>
               </div>
             </div>
@@ -812,38 +655,38 @@ const faqSchema = {
   <HelpCtaBlock />
 
   <!-- =========================================================
-       CLOUD SPECS: "Your WordPress Site - Powered by Cloud Hosting"
+       PLATFORM SPECS: "Verified cPanel & WHM Infrastructure"
        ========================================================= -->
   <div class="aceorbit-service ace-service-area ace-section-gap bg-color-white position-relative border-bottom-1 bottom-overlays">
     <div class="container aceorbit-animated-shape">
       <div class="row">
         <div class="col-lg-12">
           <div class="section-title text-center" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
-            <span class="pre-title">CLOUD SPECS</span>
-            <h3 class="title">Your WordPress Site — Powered by Our Cloud Hosting</h3>
+            <span class="pre-title">PLATFORM SPECS</span>
+            <h3 class="title">Everything Verified Inside Your WordPress Account</h3>
           </div>
         </div>
       </div>
 
       <div class="row aceorbit-about-one-service g-4 mt-3 justify-content-center">
-        <!-- 1: Blazing-Fast Load Time -->
+        <!-- 1: Genuine cPanel -->
         <div class="col-lg-3 col-md-6 col-12" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
           <div class="service-card service-card-3 text-left shape-bg-1 bg-grey h-100">
             <div class="inner">
               <div class="icon">
-                <span><i class="ri-file-upload-line"></i></span>
+                <span><i class="ri-dashboard-3-line"></i></span>
               </div>
               <div class="content">
-                <h6 class="title font-weight-bold">Blazing-Fast Load Time</h6>
+                <h6 class="title font-weight-bold">cPanel Dashboard</h6>
                 <p class="description">
-                  Enterprise NVMe SSD hardware combined with LiteSpeed LSCache and globally distributed CDN serves pages up to 10x faster with minimal resource usage.
+                  Manage website files, MySQL databases, phpMyAdmin, and domain routing from an industry-standard control panel.
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 2: Instant Scaling -->
+        <!-- 2: Transparent Scaling -->
         <div class="col-lg-3 col-md-6 col-12" data-sal-delay="200" data-sal="slide-up" data-sal-duration="800">
           <div class="service-card service-card-3 text-left shape-bg-2 bg-grey h-100">
             <div class="inner">
@@ -851,16 +694,16 @@ const faqSchema = {
                 <span><i class="ri-line-chart-line"></i></span>
               </div>
               <div class="content">
-                <h6 class="title font-weight-bold">Instant Resource Scaling</h6>
+                <h6 class="title font-weight-bold">Clear Plan Upgrades</h6>
                 <p class="description">
-                  No need to migrate your website as traffic surges. Upgrade CPU cores, RAM, and disk allocations instantly inside cPanel without server restarts.
+                  Upgrade cleanly from Starter (5 GB) to Essential (15 GB), Growth (30 GB), or Prime (70 GB) as your website and storage needs grow.
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 3: Imunify360 Malware Defense (Replaces BitNinja) -->
+        <!-- 3: Imunify360 Malware Defense -->
         <div class="col-lg-3 col-md-6 col-12" data-sal-delay="250" data-sal="slide-up" data-sal-duration="800">
           <div class="service-card service-card-3 text-left shape-bg-1 bg-grey h-100">
             <div class="inner">
@@ -868,26 +711,26 @@ const faqSchema = {
                 <span><i class="ri-shield-check-line"></i></span>
               </div>
               <div class="content">
-                <h6 class="title font-weight-bold">Imunify360 AI Defense</h6>
+                <h6 class="title font-weight-bold">Imunify360 Security</h6>
                 <p class="description">
-                  Integrated directly into cPanel. Run manual or automated on-demand scans, review WAF incidents, and auto-quarantine malicious files with total transparency.
+                  Integrated directly into cPanel. Automated malware scanning and proactive WAF rules help protect your WordPress installation.
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 4: JetBackup 5 Automated Snapshots -->
+        <!-- 4: Email & Manual Backup Control -->
         <div class="col-lg-3 col-md-6 col-12" data-sal-delay="300" data-sal="slide-up" data-sal-duration="800">
           <div class="service-card service-card-3 text-left shape-bg-2 bg-grey h-100">
             <div class="inner">
               <div class="icon">
-                <span><i class="ri-download-cloud-line"></i></span>
+                <span><i class="ri-mail-send-line"></i></span>
               </div>
               <div class="content">
-                <h6 class="title font-weight-bold">Automated JetBackup 5</h6>
+                <h6 class="title font-weight-bold">Domain Email &amp; Exports</h6>
                 <p class="description">
-                  Daily offsite snapshots automatically stored on redundant cloud storage. Perform 1-click restorations or download complete local archive backups anytime.
+                  Create custom domain mailboxes and download manual file or database backups via cPanel anytime.
                 </p>
               </div>
             </div>
@@ -924,7 +767,7 @@ const faqSchema = {
             <span class="pre-title">KNOWLEDGE BASE</span>
             <h3 class="title">Frequently Asked Questions</h3>
             <p class="description mx-auto mt-2" style="max-width: 650px;">
-              Essential answers to top questions about WordPress hosting performance, LiteSpeed caching, WooCommerce optimization, staging environments, and site security.
+              Clear answers about WordPress Hosting plans, cPanel features, resource limits, billing cycles, and renewal pricing.
             </p>
           </div>
         </div>
@@ -933,142 +776,86 @@ const faqSchema = {
       <div class="row mt-4 justify-content-center">
         <div class="col-12 col-lg-10">
           <div class="accordion accordion-flush" id="faqAccordion">
-            <!-- 1: Difference vs Shared -->
+            <!-- 1: Included Features -->
             <div class="accordion-item">
               <h2 class="accordion-header">
                 <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq-1" aria-expanded="true" aria-controls="faq-1">
-                  What is the difference between WordPress hosting and standard shared web hosting?
+                  What is included in Hostamble WordPress Hosting?
                 </button>
               </h2>
               <div id="faq-1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
                 <div class="accordion-body">
-                  WordPress hosting is specifically pre-configured and optimized for the WordPress CMS stack. Unlike generic shared hosting, WordPress hosting includes dedicated server-level caching (such as LiteSpeed LSCache and Redis), isolated CloudLinux PHP memory pools (256MB–512MB+), automated core and plugin updates with safety rollback checkpoints, and WordPress-specific firewall rules blocking XML-RPC exploits and brute-force login attempts.
+                  Hostamble WordPress Hosting includes cPanel access, Imunify360 security protection, MySQL databases, custom domain email accounts, subdomains, and clearly specified storage and bandwidth allocations.
                 </div>
               </div>
             </div>
 
-            <!-- 2: Specialized vs Regular -->
+            <!-- 2: Storage & Bandwidth -->
             <div class="accordion-item">
               <h2 class="accordion-header">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-2" aria-expanded="false" aria-controls="faq-2">
-                  Do I need specialized WordPress hosting, or can I use regular web hosting?
+                  How much storage and bandwidth do WordPress Hosting plans include?
                 </button>
               </h2>
               <div id="faq-2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                 <div class="accordion-body">
-                  While WordPress can technically run on basic web hosting, specialized WordPress hosting significantly improves website speed, Core Web Vitals, and search engine rankings. It eliminates complex manual configurations by automating database optimization, SSL certificate provisioning, staging sandboxes, daily backups, and server-side object caching out of the box.
+                  WordPress Starter includes 5 GB storage and 100 GB monthly bandwidth for 1 website. Essential includes 15 GB storage and 500 GB bandwidth for 3 websites. Growth includes 30 GB storage and 1 TB bandwidth for 10 websites, and Prime includes 70 GB storage and 3 TB bandwidth for 20 websites.
                 </div>
               </div>
             </div>
 
-            <!-- 3: LiteSpeed Speed -->
+            <!-- 3: WordPress Installation -->
             <div class="accordion-item">
               <h2 class="accordion-header">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-3" aria-expanded="false" aria-controls="faq-3">
-                  How does LiteSpeed Enterprise Web Server accelerate WordPress site speed?
+                  Is automatic WordPress installation enabled?
                 </button>
               </h2>
               <div id="faq-3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                 <div class="accordion-body">
-                  LiteSpeed Enterprise replaces traditional Apache web servers with an event-driven architecture that consumes minimal RAM and CPU. Combined with native LiteSpeed Cache (LSCache) and HTTP/3 QUIC protocol support, dynamic PHP pages are cached as static HTML directly at the server level, cutting server response times (TTFB) to under 100ms and handling up to 10x more concurrent visitors without slowdowns.
+                  Automatic WordPress installation is currently disabled on our servers. You can upload and install WordPress directly using cPanel File Manager and MySQL Databases/phpMyAdmin, or reach out to our support team for assistance.
                 </div>
               </div>
             </div>
 
-            <!-- 4: SSD Storage & RAM Needs -->
+            <!-- 4: Renewal Pricing -->
             <div class="accordion-item">
               <h2 class="accordion-header">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-4" aria-expanded="false" aria-controls="faq-4">
-                  How much SSD storage and RAM does an active WordPress website need?
+                  What is the renewal price for WordPress Hosting?
                 </button>
               </h2>
               <div id="faq-4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                 <div class="accordion-body">
-                  A standard WordPress blog or portfolio website typically uses 2 GB to 5 GB of storage including themes, core files, and plugins. An eCommerce store using WooCommerce with 500+ product images typically needs 8 GB to 25 GB of NVMe SSD storage. For memory, 256MB to 512MB of dedicated PHP memory_limit ensures seamless execution of heavy page builders like Elementor without memory exhaustion errors.
+                  Initial purchase and renewal base prices are identical across all WordPress Hosting plans and billing cycles (Monthly, 6 Months, and 12 Months). There are no hidden renewal hikes. A 1.99% transaction fee and applicable taxes may apply at checkout.
                 </div>
               </div>
             </div>
 
-            <!-- 5: Zero Downtime Migration -->
+            <!-- 5: Security -->
             <div class="accordion-item">
               <h2 class="accordion-header">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-5" aria-expanded="false" aria-controls="faq-5">
-                  Can I migrate an existing WordPress site without any downtime or data loss?
+                  How is my WordPress website protected?
                 </button>
               </h2>
               <div id="faq-5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                 <div class="accordion-body">
-                  Yes. Zero-downtime WordPress migration is achieved by copying your WordPress files (public_html) and exporting your MySQL database to the new server while your old host remains active. You can preview and test the transferred website using a temporary URL or hosts file modification before updating your domain nameservers (DNS), ensuring zero visitor interruption.
+                  All Hostamble WordPress Hosting accounts include Imunify360 security protection, featuring a proactive Web Application Firewall (WAF), automated malware scanning, and brute-force protection integrated into cPanel.
                 </div>
               </div>
             </div>
 
-            <!-- 6: Security Practices -->
+            <!-- 6: Multiple Websites -->
             <div class="accordion-item">
               <h2 class="accordion-header">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-6" aria-expanded="false" aria-controls="faq-6">
-                  What are the best security practices to protect a WordPress website from hackers?
+                  Can I host multiple WordPress websites on one hosting account?
                 </button>
               </h2>
               <div id="faq-6" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                 <div class="accordion-body">
-                  Essential WordPress security requires multi-layered defense: an automated Web Application Firewall (WAF) to filter malicious requests, real-time kernel-level malware scanners like Imunify360, brute-force login throttling, automated Let's Encrypt SSL encryption, disabling XML-RPC pingbacks, enforcing strong admin passwords with 2FA, and running regular offsite backups.
-                </div>
-              </div>
-            </div>
-
-            <!-- 7: 1-Click Staging -->
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-7" aria-expanded="false" aria-controls="faq-7">
-                  What is WordPress 1-Click Staging and why is it important?
-                </button>
-              </h2>
-              <div id="faq-7" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                <div class="accordion-body">
-                  1-Click Staging creates an exact, private clone of your live WordPress website in an isolated sandbox. This allows you to safely test major WordPress core updates, new WooCommerce plugins, custom PHP functions, or theme redesigns without risking crashes on your live production site. Once validated, you can push the staged changes to your live site in a single click.
-                </div>
-              </div>
-            </div>
-
-            <!-- 8: TTFB & SEO -->
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-8" aria-expanded="false" aria-controls="faq-8">
-                  Why is server TTFB (Time to First Byte) critical for WordPress SEO rankings?
-                </button>
-              </h2>
-              <div id="faq-8" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                <div class="accordion-body">
-                  Google's Core Web Vitals prioritize fast-loading websites, and Time to First Byte (TTFB) measures how quickly your server responds to a browser request. A slow TTFB delays Largest Contentful Paint (LCP) and First Input Delay (FID). Hosting WordPress on enterprise AMD EPYC CPUs with PCIe 4.0 NVMe SSDs and LiteSpeed caching keeps TTFB under 200ms, directly improving crawl efficiency and organic search rank.
-                </div>
-              </div>
-            </div>
-
-            <!-- 9: WooCommerce Support -->
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-9" aria-expanded="false" aria-controls="faq-9">
-                  Can I run WooCommerce on standard WordPress hosting plans?
-                </button>
-              </h2>
-              <div id="faq-9" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                <div class="accordion-body">
-                  Yes, provided the WordPress hosting plan provides sufficient hardware isolation, high PHP memory allocation (minimum 256MB, recommended 512MB+), modern PHP 8.2/8.3 execution, and OPcache. WooCommerce requires dynamic cart operations that cannot be fully cached, so enterprise NVMe storage and fast database query execution are vital for fast checkout processing.
-                </div>
-              </div>
-            </div>
-
-            <!-- 10: Multiple Websites -->
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-10" aria-expanded="false" aria-controls="faq-10">
-                  Can I host multiple WordPress websites on one hosting account?
-                </button>
-              </h2>
-              <div id="faq-10" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                <div class="accordion-body">
-                  Yes. Multi-domain WordPress hosting plans allow you to host multiple distinct websites under a single management dashboard. Each domain maintains its own independent root directory, dedicated MySQL database, separate FTP/SFTP credentials, and auto-renewing SSL certificate.
+                  Yes. You can host 1 website on Starter, 3 websites on Essential, 10 websites on Growth, and up to 20 websites on Prime, each with its own root directory, MySQL database, and domain email accounts.
                 </div>
               </div>
             </div>

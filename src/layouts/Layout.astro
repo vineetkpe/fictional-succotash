@@ -13,8 +13,8 @@ interface Props {
 
 const {
   title = "Affordable Web Hosting in India | Hostamble",
-  description = "Fast, reliable NVMe hosting with LiteSpeed, free domain, SSL, and dedicated WhatsApp support. Deploy your WordPress or custom website in seconds.",
-  keywords = "web hosting, cloud hosting, wordpress hosting, cheap hosting india, nvme vps, free domain name, litespeed hosting, hostamble",
+  description = "cPanel Shared and WordPress hosting with Imunify360 security, clear resource limits, identical renewal pricing, and dedicated WhatsApp support.",
+  keywords = "web hosting, cpanel hosting, wordpress hosting, shared hosting india, imunify360 hosting, hostamble",
   canonical,
   ogType = "website",
   ogImage = "https://hostamble.com/assets/images/banner06.png",
@@ -89,6 +89,12 @@ const jsonLd = {
     ) : (
       <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     )}
+    <script is:inline>
+      if (typeof window !== 'undefined' && window.location.hostname.indexOf('workers.dev') !== -1) {
+        var robotsMeta = document.querySelector('meta[name="robots"]');
+        if (robotsMeta) robotsMeta.setAttribute('content', 'noindex, nofollow');
+      }
+    </script>
 
     <!-- Open Graph / Facebook / WhatsApp -->
     <meta property="og:type" content={ogType}>

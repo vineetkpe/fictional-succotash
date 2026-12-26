@@ -1,25 +1,66 @@
 /**
- * Hostamble Interactive Pricing Switcher & Features Drawer
- * Inspired by Sharpido-style high-converting data-cycle state machine:
- * - Instant CSS / DOM cycle switching (monthly, semiannual, annual, biennial)
- * - Dynamic WHMCS direct-checkout billingcycle links
- * - Free domain perk banner & teaser switching
- * - Collapsible "Show all features" drawer
+ * Hostamble V2 Interactive Pricing Switcher & Checkout Synchronizer
+ * - Supports 3 billing cycles: monthly, semiannual (6 Months), annual (12 Months)
+ * - 12 Months (annual) selected by default
+ * - Dynamic WHMCS direct-checkout billingcycle & currency synchronization
+ * - Collapsible "Show all features" drawer support
  */
+
+import { WHMCS_CONFIG } from '../data/pricing';
+import { getCurrency, type Currency } from './currency';
 
 const WHMCS_CYCLE_MAP: Record<string, string> = {
   monthly: 'monthly',
-  quarterly: 'quarterly',
   semiannual: 'semiannually',
   annual: 'annually',
-  biennial: 'biennially'
 };
 
-export function updatePricing(plan: 'monthly' | 'quarterly' | 'semiannual' | 'annual' | 'biennial' | string): void {
+let currentActiveCycle: 'monthly' | 'semiannual' | 'annual' = 'annual';
+
+function normalizeCycle(plan: string): 'monthly' | 'semiannual' | 'annual' {
+  if (plan === 'semiannual' || plan === 'semiannually') return 'semiannual';
+  if (plan === 'annual' || plan === 'annually') return 'annual';
+  return 'monthly';
+}
+
+function syncCheckoutLinks(cycle: 'monthly' | 'semiannual' | 'annual', currency: Currency): void {
+  const whmcsCycle = WHMCS_CYCLE_MAP[cycle] || 'monthly';
+  const currencyId = WHMCS_CONFIG.currencyIds[currency];
+
+  document.querySelectorAll<HTMLAnchorElement>('.pricing-btn a, .plan-cta-btn').forEach((btn) => {
+    const rawHref = btn.getAttribute('data-base-url') || btn.href;
+    if (!rawHref) return;
+
+    if (rawHref.includes('cart.php')) {
+      try {
+        const url = new URL(rawHref, window.location.origin);
+        url.searchParams.set('billingcycle', whmcsCycle);
+        if (typeof currencyId === 'number') {
+          url.searchParams.set('currency', String(currencyId));
+        } else {
+          url.searchParams.delete('currency');
+        }
+        btn.href = url.toString();
+      } catch {
+        const cleanUrl = rawHref
+          .replace(/([?&])billingcycle=[^&]*/i, '')
+          .replace(/([?&])currency=[^&]*/i, '');
+        const sep = cleanUrl.includes('?') ? '&' : '?';
+        const currParam = typeof currencyId === 'number' ? `&currency=${currencyId}` : '';
+        btn.href = `${cleanUrl}${sep}billingcycle=${whmcsCycle}${currParam}`;
+      }
+    }
+  });
+}
+
+export function updatePricing(plan: 'monthly' | 'semiannual' | 'annual' | string): void {
+  const normalized = normalizeCycle(plan);
+  currentActiveCycle = normalized;
+
   // 1. Update data-cycle attribute on all pricing grids/wrappers
   const grids = document.querySelectorAll<HTMLElement>('.pricing-grid, #hosting-pricing-grid, .pricing-table-wrapper');
   grids.forEach((g) => {
-    g.setAttribute('data-cycle', plan);
+    g.setAttribute('data-cycle', normalized);
   });
 
   // 2. Update active highlight & aria-pressed on all duration switcher tabs
@@ -29,76 +70,38 @@ export function updatePricing(plan: 'monthly' | 'quarterly' | 'semiannual' | 'an
     btn.setAttribute('aria-pressed', 'false');
   });
 
-  // Highlight matching button by id
-  const targetBtn = document.getElementById(`${plan}-plan-btn`);
+  const targetBtn = document.getElementById(`${normalized}-plan-btn`);
   if (targetBtn) {
     targetBtn.classList.add('active');
     targetBtn.setAttribute('aria-pressed', 'true');
   }
 
-  // Also query by data-cycle or onclick attribute
   allNavLinks.forEach((btn) => {
     const cycleAttr = btn.getAttribute('data-cycle');
     const onclickAttr = btn.getAttribute('onclick') || '';
-    if (cycleAttr === plan || onclickAttr.includes(`'${plan}'`) || onclickAttr.includes(`"${plan}"`)) {
+    if (
+      cycleAttr === normalized ||
+      onclickAttr.includes(`'${normalized}'`) ||
+      onclickAttr.includes(`"${normalized}"`)
+    ) {
       btn.classList.add('active');
       btn.setAttribute('aria-pressed', 'true');
     }
   });
 
-  // 3. Toggle pricing visibility
-  const plans = ['monthly', 'quarterly', 'semiannual', 'annual', 'biennial'];
+  // 3. Toggle pricing visibility across the 3 supported cycles
+  const plans: Array<'monthly' | 'semiannual' | 'annual'> = ['monthly', 'semiannual', 'annual'];
   plans.forEach((p) => {
     document.querySelectorAll<HTMLElement>(`.${p}-pricing`).forEach((el) => {
-      el.style.display = p === plan ? 'block' : 'none';
+      el.style.display = p === normalized ? 'block' : 'none';
     });
     document.querySelectorAll<HTMLElement>(`.cta-${p}`).forEach((el) => {
-      el.style.display = p === plan ? 'inline-flex' : 'none';
+      el.style.display = p === normalized ? 'inline-flex' : 'none';
     });
   });
 
-  // 4. Update WHMCS direct order links for active cycle
-  const whmcsCycle = WHMCS_CYCLE_MAP[plan] || 'biennially';
-  document.querySelectorAll<HTMLAnchorElement>('.pricing-btn a, .plan-cta-btn').forEach((btn) => {
-    const rawHref = btn.getAttribute('data-base-url') || btn.href;
-    if (!rawHref) return;
-
-    if (rawHref.includes('cart.php')) {
-      try {
-        const url = new URL(rawHref, window.location.origin);
-        url.searchParams.set('billingcycle', whmcsCycle);
-        btn.href = url.toString();
-      } catch (e) {
-        const cleanUrl = rawHref.replace(/([?&])billingcycle=[^&]*/i, '');
-        const sep = cleanUrl.includes('?') ? '&' : '?';
-        btn.href = `${cleanUrl}${sep}billingcycle=${whmcsCycle}`;
-      }
-    } else if (rawHref.includes('hostamble.com/dash/store/')) {
-      const baseHref = rawHref.split('?')[0];
-      btn.href = `${baseHref}?billingcycle=${whmcsCycle}`;
-    }
-  });
-
-  // 5. Free domain handling: show on 2-year (biennial) only
-  if (plan === 'biennial') {
-    document.querySelectorAll<HTMLElement>('.free-domain, .perk-eligible, .pricing-domain-offer').forEach((el) => {
-      if (el.tagName === 'LI') {
-        el.style.display = 'list-item';
-      } else {
-        el.style.display = 'block';
-      }
-    });
-    document.querySelectorAll<HTMLElement>('.perk-teaser').forEach((el) => {
-      el.style.display = 'none';
-    });
-  } else {
-    document.querySelectorAll<HTMLElement>('.free-domain, .perk-eligible, .pricing-domain-offer').forEach((el) => {
-      el.style.display = 'none';
-    });
-    document.querySelectorAll<HTMLElement>('.perk-teaser').forEach((el) => {
-      el.style.display = 'block';
-    });
-  }
+  // 4. Update WHMCS direct order links for active cycle and currency
+  syncCheckoutLinks(normalized, getCurrency());
 }
 
 /**
@@ -106,7 +109,6 @@ export function updatePricing(plan: 'monthly' | 'quarterly' | 'semiannual' | 'an
  */
 export function initFeatureDrawers(): void {
   document.querySelectorAll<HTMLButtonElement>('.plan-features-drawer-btn').forEach((btn) => {
-    // Avoid double-binding
     if (btn.hasAttribute('data-bound')) return;
     btn.setAttribute('data-bound', 'true');
 
@@ -137,7 +139,6 @@ export function initFeatureDrawers(): void {
   });
 }
 
-// Attach to window so onclick="updatePricing('...')" in HTML continues to work
 if (typeof window !== 'undefined') {
   (window as any).updatePricing = updatePricing;
   (window as any).initFeatureDrawers = initFeatureDrawers;
@@ -145,9 +146,10 @@ if (typeof window !== 'undefined') {
   const initAll = () => {
     initFeatureDrawers();
 
-    // Auto-bind click handlers to any .pricing-billing-duration .nav-link on page load
     const navButtons = document.querySelectorAll<HTMLElement>('.pricing-billing-duration .nav-link, .pricing-duration-toggle button');
     navButtons.forEach((btn) => {
+      if (btn.hasAttribute('data-pricing-bound')) return;
+      btn.setAttribute('data-pricing-bound', 'true');
       btn.addEventListener('click', function () {
         const cycle = this.getAttribute('data-cycle');
         if (cycle) {
@@ -156,11 +158,14 @@ if (typeof window !== 'undefined') {
       });
     });
 
-    // Run updatePricing on the initially active plan (defaults to 'biennial')
     const activeBtn = document.querySelector<HTMLElement>('.pricing-billing-duration .nav-link.active, .pricing-duration-toggle button.active');
-    const initialCycle = activeBtn?.getAttribute('data-cycle') || 'biennial';
+    const initialCycle = activeBtn?.getAttribute('data-cycle') || 'annual';
     updatePricing(initialCycle);
   };
+
+  window.addEventListener('currencychange', ((e: CustomEvent<{ currency: Currency }>) => {
+    syncCheckoutLinks(currentActiveCycle, e.detail?.currency || getCurrency());
+  }) as EventListener);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initAll);

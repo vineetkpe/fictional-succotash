@@ -1970,6 +1970,59 @@ body {
   text-align: center;
 }
 
+.pricing-table .pricing-header .price-wrap {
+  min-height: 102px;
+}
+
+.pricing-table .pricing-header .price-wrap .price-main-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pricing-table .pricing-header .price-wrap .plan-save-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ea580c;
+  background: rgba(255, 80, 26, 0.1);
+  border: 1px solid rgba(255, 80, 26, 0.25);
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
+.pricing-table .pricing-header .price-wrap .plan-billing-sub {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.pricing-table .pricing-header .price-wrap .plan-billing-sub .billing-total-line {
+  color: #334155;
+  font-weight: 600;
+}
+
+.pricing-table .pricing-header .price-wrap .plan-billing-sub .billing-renew-line {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.pricing-tax-note {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+}
+
 .pricing-table .pricing-header .price-wrap .monthly-pricing {
   display: none;
 }

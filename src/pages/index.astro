@@ -8,19 +8,25 @@ import TestimonialsBlock from "../components/TestimonialsBlock.astro";
 import HelpCtaBlock from "../components/HelpCtaBlock.astro";
 import FaqBlock from "../components/FaqBlock.astro";
 import BlogBlock from "../components/BlogBlock.astro";
-import { sharedHosting, domainPricing } from "../data/pricing";
+import { sharedHosting, domainPricing, sharedPlanSpecs, WHMCS_CONFIG } from "../data/pricing";
+import PlanSpecsTable from "../components/PlanSpecsTable.astro";
 
 const plans = sharedHosting.plans;
+const sharedPlanList = [plans.basic, plans.starter, plans.elite];
+const maxSemiInrPct = Math.max(...sharedPlanList.map((p) => p.pricing.semiannual.discountInrPct));
+const maxSemiUsdPct = Math.max(...sharedPlanList.map((p) => p.pricing.semiannual.discountUsdPct));
+const maxAnnualInrPct = Math.max(...sharedPlanList.map((p) => p.pricing.annual.discountInrPct));
+const maxAnnualUsdPct = Math.max(...sharedPlanList.map((p) => p.pricing.annual.discountUsdPct));
 ---
 
 <Layout 
   title="Affordable Web Hosting in India | Hostamble"
-  description="Affordable web hosting in India powered by LiteSpeed Enterprise and pure NVMe SSDs. Includes free domain, automated SSL, genuine cPanel, and 24/7 WhatsApp support."
-  keywords="affordable web hosting india, cheap web hosting india, fast cloud hosting, wordpress hosting, buy domain name, litespeed hosting, nvme hosting, hostamble"
+  description="Affordable cPanel web hosting in India with Imunify360 security and WhatsApp support. Shared Hosting starts at ₹59/month (annual billing) or ₹79/month."
+  keywords="affordable web hosting india, cheap web hosting india, cpanel hosting, wordpress hosting, buy domain name, hostamble"
 >
     <!--First Block -->
 
-    <!-- 🎄 End Popup -->
+    <!-- 🎉 New Year Sale Banner Active in Layout -->
 
     <!--First Block -->
 
@@ -42,7 +48,7 @@ const plans = sharedHosting.plans;
                                     >SHARED HOSTING</span
                                 >
                                 <span class="eyebrow-sep">•</span>
-                                <span class="eyebrow-tag">77% OFF</span>
+                                <span class="eyebrow-tag" data-inr="FROM ₹59/MO (ANNUAL)" data-usd="FROM $1.25/MO (ANNUAL)">FROM ₹59/MO (ANNUAL)</span>
                             </div>
 
                             <h1
@@ -61,7 +67,7 @@ const plans = sharedHosting.plans;
                                         ><span
                                             id="offerWord"
                                             class="font-moving-orange"
-                                            >LiteSpeed NVMe</span
+                                            >cPanel Control</span
                                         ></span
                                     >
                                 </span>
@@ -70,11 +76,11 @@ const plans = sharedHosting.plans;
                             <script>
                                 import { initTypewriter } from "../scripts/typewriter";
                                 initTypewriter("offerWord", [
-                                    "LiteSpeed NVMe",
                                     "cPanel Control",
-                                    "Free Domain & SSL",
-                                    "99.9% Uptime SLA",
-                                    "24/7 WhatsApp Support"
+                                    "Imunify360 Security",
+                                    "Transparent Pricing",
+                                    "WhatsApp Support",
+                                    "Annual Savings"
                                 ]);
                             </script>
 
@@ -84,7 +90,7 @@ const plans = sharedHosting.plans;
                                 data-sal-delay="200"
                                 data-sal-duration="800"
                             >
-                                High-speed WordPress &amp; Shared hosting powered by LiteSpeed with instant WhatsApp support.
+                                Reliable cPanel shared &amp; WordPress hosting with Imunify360 security and instant WhatsApp support.
                             </p>
 
                             <div
@@ -95,16 +101,16 @@ const plans = sharedHosting.plans;
                             >
                                 <div class="hero-pill-badge">
                                     <i
-                                        class="ri-flashlight-fill text-primary-accent"
+                                        class="ri-dashboard-3-line text-primary-accent"
                                     ></i>
-                                    <span>LiteSpeed</span>
+                                    <span>cPanel Control</span>
                                 </div>
 
                                 <div class="hero-pill-badge">
                                     <i
                                         class="ri-shield-check-fill text-success-accent"
                                     ></i>
-                                    <span>Free Domain &amp; SSL</span>
+                                    <span>Imunify360 Security</span>
                                 </div>
 
                                 <div class="hero-pill-badge">
@@ -123,9 +129,9 @@ const plans = sharedHosting.plans;
                             >
                                 <!-- Offer CTA Pill -->
                                 <a href="#plans" class="hero-offer-cta">
-                                    <span class="offer-tag">SPECIAL DEAL</span>
+                                    <span class="offer-tag">ANNUAL VALUE</span>
                                     <span class="offer-label">
-                                        <span>Get 77% Off Today</span>
+                                        <span data-inr={`From ${sharedHosting.heroStartPrice.inr} (Annual)`} data-usd={`From ${sharedHosting.heroStartPrice.usd} (Annual)`}>From {sharedHosting.heroStartPrice.inr} (Annual)</span>
                                         <i
                                             class="ri-arrow-right-line offer-arrow"
                                         ></i>
@@ -750,8 +756,7 @@ const plans = sharedHosting.plans;
                                     data-cycle="monthly"
                                     onclick="updatePricing('monthly');"
                                     type="button"
-                                    aria-pressed="false">Monthly</button
-                                >
+                                    aria-pressed="false">Monthly</button>
                             </li>
 
                             <li class="nav-item">
@@ -761,390 +766,103 @@ const plans = sharedHosting.plans;
                                     data-cycle="semiannual"
                                     onclick="updatePricing('semiannual');"
                                     type="button"
-                                    aria-pressed="false">Semi-Annual <span class="badge-best-value ms-1">20% OFF</span></button
-                                >
-                            </li>
-
-                            <li class="nav-item">
-                                <button
-                                    class="nav-link"
-                                    id="annual-plan-btn"
-                                    data-cycle="annual"
-                                    onclick="updatePricing('annual');"
-                                    type="button"
-                                    aria-pressed="false">Annual <span class="badge-best-value ms-1">36% OFF</span></button
-                                >
+                                    aria-pressed="false">6 Months <span class="badge-best-value ms-1" data-inr={`Up to ${maxSemiInrPct}% OFF`} data-usd={`Up to ${maxSemiUsdPct}% OFF`}>Up to {maxSemiInrPct}% OFF</span></button>
                             </li>
 
                             <li class="nav-item">
                                 <button
                                     class="nav-link active"
-                                    id="biennial-plan-btn"
-                                    data-cycle="biennial"
-                                    onclick="updatePricing('biennial');"
+                                    id="annual-plan-btn"
+                                    data-cycle="annual"
+                                    onclick="updatePricing('annual');"
                                     type="button"
-                                    aria-pressed="true">2 Years <span class="badge-best-value ms-1">54% OFF</span></button
-                                >
+                                    aria-pressed="true">12 Months <span class="badge-best-value ms-1" data-inr={`Best Value • Up to ${maxAnnualInrPct}% OFF`} data-usd={`Best Value • Up to ${maxAnnualUsdPct}% OFF`}>Best Value • Up to {maxAnnualInrPct}% OFF</span></button>
                             </li>
                         </ul>
                     </div>
                 </div>
             </div>
 
-            <!-- Top Special Offer Banner (Theme Native) -->
-            <div class="pricing-domain-offer free-domain" data-sal="slide-up" data-sal-delay="100" data-sal-duration="800">
-                <div class="domain-offer-inner">
-                    <span class="offer-tag">
-                        <i class="ri-gift-line"></i> FREE DOMAIN
-                    </span>
-                    <div class="offer-content">
-                        <span class="offer-headline"><strong>Special Offer:</strong> 1 Free domain registration (.shop, .site, .fun, .sbs, .space) included with 2-Year plans for the first year.</span>
-                        <span class="offer-subtext">Domain renewal charged separately from year two. Applicable taxes extra.</span>
+            <div class="row g-5 mt-2">
+                {sharedPlanList.map((plan, idx) => (
+                    <div
+                        class="col-xl-4 col-lg-6 col-md-6 col-12"
+                        data-sal="slide-up"
+                        data-sal-delay={150 + idx * 50}
+                        data-sal-duration="800"
+                    >
+                        <div class={`pricing-table ${plan.isPopular ? 'active' : ''}`}>
+                            <div class="pricing-header">
+                                {plan.badge && (
+                                    <div class="ace-badge">
+                                        <span>{plan.badge}</span>
+                                    </div>
+                                )}
+
+                                <h3 class="title">{plan.id.toUpperCase()}</h3>
+                                <p class="plan-tagline-sub">{plan.tagline}</p>
+
+                                <div class="price-wrap">
+                                    <div class="monthly-pricing" style="display: none;">
+                                        <div class="price-main-row">
+                                            <span class="amount" data-inr={plan.pricing.monthly.inr} data-usd={plan.pricing.monthly.usd}>{plan.pricing.monthly.inr}</span>
+                                            <span class="duration">/mo</span>
+                                        </div>
+                                        <div class="plan-billing-sub">
+                                            <span class="billing-total-line" data-inr={plan.pricing.monthly.totalInr} data-usd={plan.pricing.monthly.totalUsd}>{plan.pricing.monthly.totalInr}</span>
+                                            <span class="billing-renew-line" data-inr={plan.pricing.monthly.renewalInr} data-usd={plan.pricing.monthly.renewalUsd}>{plan.pricing.monthly.renewalInr}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="semiannual-pricing" style="display: none;">
+                                        <div class="price-main-row">
+                                            <span class="amount" data-inr={plan.pricing.semiannual.inr} data-usd={plan.pricing.semiannual.usd}>{plan.pricing.semiannual.inr}</span>
+                                            <span class="duration">/mo</span>
+                                            <span class="plan-save-badge" data-inr={plan.pricing.semiannual.discountInr} data-usd={plan.pricing.semiannual.discountUsd}>{plan.pricing.semiannual.discountInr}</span>
+                                        </div>
+                                        <div class="plan-billing-sub">
+                                            <span class="billing-total-line" data-inr={plan.pricing.semiannual.totalInr} data-usd={plan.pricing.semiannual.totalUsd}>{plan.pricing.semiannual.totalInr}</span>
+                                            <span class="billing-renew-line" data-inr={plan.pricing.semiannual.renewalInr} data-usd={plan.pricing.semiannual.renewalUsd}>{plan.pricing.semiannual.renewalInr}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="annual-pricing" style="display: block;">
+                                        <div class="price-main-row">
+                                            <span class="amount" data-inr={plan.pricing.annual.inr} data-usd={plan.pricing.annual.usd}>{plan.pricing.annual.inr}</span>
+                                            <span class="duration">/mo</span>
+                                            <span class="plan-save-badge" data-inr={plan.pricing.annual.discountInr} data-usd={plan.pricing.annual.discountUsd}>{plan.pricing.annual.discountInr}</span>
+                                        </div>
+                                        <div class="plan-billing-sub">
+                                            <span class="billing-total-line" data-inr={plan.pricing.annual.totalInr} data-usd={plan.pricing.annual.totalUsd}>{plan.pricing.annual.totalInr}</span>
+                                            <span class="billing-renew-line" data-inr={plan.pricing.annual.renewalInr} data-usd={plan.pricing.annual.renewalUsd}>{plan.pricing.annual.renewalInr}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pricing-body">
+                                <ul class="list-item">
+                                    {plan.features.map((feat) => (
+                                        <li style="color: #000; font-weight: bold;">{feat}</li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            <div class="pricing-btn">
+                                <a
+                                    class={plan.isPopular ? 'ace-btn' : 'ace-btn btn-dark'}
+                                    data-base-url={plan.orderUrl}
+                                    href={plan.pricing.annual.cartUrl}
+                                >Buy This Plan</a>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                ))}
             </div>
-
-            <div class="row g-5">
-                <!-- Basic Plan -->
-                <div
-                    class="col-xl-4 col-lg-6 col-md-6 col-12"
-                    data-sal="slide-up"
-                    data-sal-delay="150"
-                    data-sal-duration="800"
-                >
-                    <div class="pricing-table">
-                        <div class="pricing-header">
-                            <h3 class="title">Basic</h3>
-
-                            <div class="price-wrap">
-                                <div
-                                    class="biennial-pricing"
-                                    style="display: block;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.basic.pricing.biennial?.inr}
-                                        data-usd={plans.basic.pricing.biennial?.usd}
-                                        >{plans.basic.pricing.biennial?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="monthly-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.basic.pricing.monthly.inr}
-                                        data-usd={plans.basic.pricing.monthly.usd}
-                                        >{plans.basic.pricing.monthly.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="semiannual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.basic.pricing.semiannual?.inr}
-                                        data-usd={plans.basic.pricing.semiannual?.usd}
-                                        >{plans.basic.pricing.semiannual?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="annual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.basic.pricing.annual.inr}
-                                        data-usd={plans.basic.pricing.annual.usd}
-                                        >{plans.basic.pricing.annual.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pricing-body">
-                            <ul class="list-item">
-                                <li style="color: #000; font-weight: bold;">
-                                    1 website
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    10 GB SSD storage
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    1 TB monthly bandwidth
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    1 email account — 500 MB
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Free SSL certificate
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    WordPress + Softaculous installer
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    5 databases + 3 subdomains
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Daily backups — 3-day retention
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    1 standard website migration
-                                </li>
-                                <li class="free-domain" style="color: #000; font-weight: bold;">
-                                    1 domain free for 1 year — two-year plan only
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div class="pricing-btn">
-                            <a
-                                class="ace-btn btn-dark"
-                                data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=32"
-                                href="https://hostamble.com/dash/cart.php?a=add&pid=32&billingcycle=biennially"
-                                >Buy This Plan</a
-                            >
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Starter Plan -->
-                <div
-                    class="col-xl-4 col-lg-6 col-md-6 col-12"
-                    data-sal="slide-up"
-                    data-sal-delay="200"
-                    data-sal-duration="800"
-                >
-                    <div class="pricing-table active">
-                        <div class="pricing-header">
-                            <div class="ace-badge">
-                                <span>Recommended</span>
-                            </div>
-
-                            <h3 class="title">Starter</h3>
-
-                            <div class="price-wrap">
-                                <div
-                                    class="biennial-pricing"
-                                    style="display: block;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.starter.pricing.biennial?.inr}
-                                        data-usd={plans.starter.pricing.biennial?.usd}
-                                        >{plans.starter.pricing.biennial?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="monthly-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.starter.pricing.monthly.inr}
-                                        data-usd={plans.starter.pricing.monthly.usd}
-                                        >{plans.starter.pricing.monthly.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="semiannual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.starter.pricing.semiannual?.inr}
-                                        data-usd={plans.starter.pricing.semiannual?.usd}
-                                        >{plans.starter.pricing.semiannual?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="annual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.starter.pricing.annual.inr}
-                                        data-usd={plans.starter.pricing.annual.usd}
-                                        >{plans.starter.pricing.annual.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pricing-body">
-                            <ul class="list-item">
-                                <li style="color: #000; font-weight: bold;">
-                                    5 websites
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    40 GB SSD storage
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    3 TB monthly bandwidth
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    5 email accounts — 1 GB each
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Free SSL for all hosted websites
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    WordPress + Softaculous installer
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    LiteSpeed Server
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Imunify360 security protection
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Daily backups — 3-day retention
-                                </li>
-                                <li class="free-domain" style="color: #000; font-weight: bold;">
-                                    1 domain free for 1 year — two-year plan only
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div class="pricing-btn">
-                            <a
-                                class="ace-btn"
-                                data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=33"
-                                href="https://hostamble.com/dash/cart.php?a=add&pid=33&billingcycle=biennially"
-                                >Buy This Plan</a
-                            >
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Elite Plan -->
-                <div
-                    class="col-xl-4 col-lg-6 col-md-6 col-12"
-                    data-sal="slide-up"
-                    data-sal-delay="250"
-                    data-sal-duration="800"
-                >
-                    <div class="pricing-table">
-                        <div class="pricing-header">
-                            <h3 class="title">Elite</h3>
-
-                            <div class="price-wrap">
-                                <div
-                                    class="biennial-pricing"
-                                    style="display: block;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.elite.pricing.biennial?.inr}
-                                        data-usd={plans.elite.pricing.biennial?.usd}
-                                        >{plans.elite.pricing.biennial?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="monthly-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.elite.pricing.monthly.inr}
-                                        data-usd={plans.elite.pricing.monthly.usd}
-                                        >{plans.elite.pricing.monthly.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="semiannual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.elite.pricing.semiannual?.inr}
-                                        data-usd={plans.elite.pricing.semiannual?.usd}
-                                        >{plans.elite.pricing.semiannual?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="annual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.elite.pricing.annual.inr}
-                                        data-usd={plans.elite.pricing.annual.usd}
-                                        >{plans.elite.pricing.annual.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pricing-body">
-                            <ul class="list-item">
-                                <li style="color: #000; font-weight: bold;">
-                                    20 websites
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    100 GB NVMe SSD storage
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    500 GB monthly bandwidth
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    20 email accounts — 1 GB each
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Free SSL for all hosted websites
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    WordPress + Softaculous installer
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    LiteSpeed Server
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Imunify360 security protection
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Daily backups — 3-day retention
-                                </li>
-                                <li class="free-domain" style="color: #000; font-weight: bold;">
-                                    1 domain free for 1 year — two-year plan only
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div class="pricing-btn">
-                            <a
-                                class="ace-btn btn-dark"
-                                data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=35"
-                                href="https://hostamble.com/dash/cart.php?a=add&pid=35&billingcycle=biennially"
-                                >Buy This Plan</a
-                            >
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <p class="pricing-tax-note text-center mt-4 mb-0">
+                *{WHMCS_CONFIG.pricingDisclosure}
+            </p>
+            <PlanSpecsTable title="Shared Hosting Technical Specifications" specs={sharedPlanSpecs} />
         </div>
     </div>
     <script>
@@ -1278,7 +996,7 @@ const plans = sharedHosting.plans;
                                     <h6 class="title">DNS Management</h6>
 
                                     <p class="description">
-                                        Manage A, CNAME, MX, TXT and SRV records with real-time propagation on our globally distributed, high-redundancy Anycast DNS network.
+                                        Update custom nameservers anytime from your client area to route your domain to your hosting or external DNS provider.
                                     </p>
                                 </div>
                             </div>

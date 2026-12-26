@@ -2,86 +2,74 @@
 import Layout from '../layouts/Layout.astro';
 import HelpCtaBlock from '../components/HelpCtaBlock.astro';
 import InteractiveHeroIllustration from '../components/InteractiveHeroIllustration.astro';
-import SoftaculousAppsShowcase from '../components/SoftaculousAppsShowcase.astro';
-import { sharedHosting, sharedPlanSpecs } from '../data/pricing';
+import { sharedHosting, sharedPlanSpecs, WHMCS_CONFIG } from '../data/pricing';
 import PlanSpecsTable from '../components/PlanSpecsTable.astro';
 
 const plans = sharedHosting.plans;
+const sharedPlanList = [plans.basic, plans.starter, plans.elite];
+const maxSemiInrPct = Math.max(...sharedPlanList.map((p) => p.pricing.semiannual.discountInrPct));
+const maxSemiUsdPct = Math.max(...sharedPlanList.map((p) => p.pricing.semiannual.discountUsdPct));
+const maxAnnualInrPct = Math.max(...sharedPlanList.map((p) => p.pricing.annual.discountInrPct));
+const maxAnnualUsdPct = Math.max(...sharedPlanList.map((p) => p.pricing.annual.discountUsdPct));
 
 import FaqBlock from '../components/FaqBlock.astro';
 
-// Shared Hosting Help Pillars
+// Shared Hosting Help Pillars (Verified capabilities only)
 const sharedHostingHelpPillars = [
   {
-    icon: "ri-rocket-2-line",
-    title: "100% Free Site Migration",
-    desc: "Moving from GoDaddy, Hostinger, or Namecheap? Our team moves all your files, databases, and emails with zero downtime."
-  },
-  {
-    icon: "ri-flashlight-line",
-    title: "LiteSpeed & PHP Tuning",
-    desc: "Free assistance configuring LiteSpeed Cache (LSCache) for WordPress, WooCommerce, or custom PHP web apps."
-  },
-  {
-    icon: "ri-mail-check-line",
-    title: "Professional Business Webmail",
-    desc: "Step-by-step guidance setting up custom domain mailboxes with SPF, DKIM, DMARC, and mobile sync."
+    icon: "ri-dashboard-3-line",
+    title: "cPanel Control Panel",
+    desc: "Get full guidance using File Manager, MySQL databases, and domain settings in cPanel."
   },
   {
     icon: "ri-shield-check-line",
-    title: "Imunify360 Security & AutoSSL",
-    desc: "Continuous AI server security, automated malware cleanup, and free Let's Encrypt SSL certificates."
+    title: "Imunify360 Security Suite",
+    desc: "Active server-level malware scanning, WAF protection, and brute-force defense included on every account."
+  },
+  {
+    icon: "ri-mail-check-line",
+    title: "Business Email Setup",
+    desc: "Create custom domain email accounts with webmail access and IMAP/SMTP support."
+  },
+  {
+    icon: "ri-whatsapp-line",
+    title: "Direct WhatsApp & Ticket Help",
+    desc: "Reach our support team directly on WhatsApp, Live Chat, or via client portal tickets whenever you need help."
   }
 ];
 
-// High-Intent SEO FAQs for Shared Web Hosting
+// Shared Hosting FAQs (Verified pricing, billing cycles, and capabilities)
 const sharedHostingFaqs = [
   {
     id: "faq-what-is-shared-hosting",
     category: "general",
     categoryLabel: "General & cPanel",
     question: "What is Shared Web Hosting and who is it best for?",
-    answer: "Shared Web Hosting is a cost-effective, high-performance hosting solution where multiple websites reside on a single physical enterprise server, with resources isolated using CloudLinux OS. Each account is partitioned with its own dedicated CPU, RAM, and I/O limits so that other users cannot impact your site's speed. It is ideal for small to medium businesses, blogs, eCommerce stores, and personal websites seeking enterprise LiteSpeed speed at an affordable price.",
+    answer: "Shared Web Hosting is an affordable hosting solution where multiple websites share a physical server with defined account quotas for websites, storage, bandwidth, databases, and email accounts. Plans start at ₹59/month on annual billing (or ₹79/month on monthly billing) and are ideal for personal sites, portfolios, blogs, and growing businesses.",
     defaultOpen: true
-  },
-  {
-    id: "faq-free-site-migration",
-    category: "migration",
-    categoryLabel: "Migration & Support",
-    question: "Do you offer free website migration from my current hosting provider?",
-    answer: "Yes, 100% free migration! If your website is currently hosted with GoDaddy, Hostinger, Bluehost, Namecheap, BigRock, or any cPanel host, our senior migration engineers will transfer your website files, MariaDB/MySQL databases, and email inboxes seamlessly with zero downtime.",
-    defaultOpen: false
   },
   {
     id: "faq-cpanel-included",
     category: "general",
     categoryLabel: "General & cPanel",
-    question: "Is genuine cPanel control panel included with every plan?",
-    answer: "Yes. Every Hostamble shared hosting account comes with the genuine, official cPanel control dashboard. You get full access to File Manager, MySQL/MariaDB database wizard, phpMyAdmin, email accounts, DNS zone editor, cron jobs, and the Softaculous 1-click app installer.",
-    defaultOpen: false
-  },
-  {
-    id: "faq-litespeed-vs-apache",
-    category: "speed",
-    categoryLabel: "Speed & Tech",
-    question: "How does LiteSpeed Enterprise make my website faster than Apache hosting?",
-    answer: "Hostamble servers run commercial LiteSpeed Enterprise Web Server with native LSCache support, rather than traditional Apache. LiteSpeed handles concurrent visitors up to 10x faster, consumes less server memory, accelerates dynamic PHP requests, and supports modern HTTP/3 and QUIC protocols for instantaneous page delivery.",
+    question: "Is cPanel control panel included with every plan?",
+    answer: "Yes. Every Hostamble shared hosting account includes cPanel access, giving you File Manager, MySQL databases, phpMyAdmin, email account management, and subdomains.",
     defaultOpen: false
   },
   {
     id: "faq-security-imunify360",
     category: "security",
-    categoryLabel: "Security & Backups",
+    categoryLabel: "Security & Support",
     question: "What security protection is included? Do you use Imunify360?",
-    answer: "Yes. All our shared hosting nodes are protected by the enterprise Imunify360 AI security suite. Imunify360 provides 24/7 proactive real-time malware scanning, automatic infected file disinfection, advanced Web Application Firewall (WAF), brute-force defense, and DoS mitigation. Additionally, free Let's Encrypt Wildcard SSL is automatically installed and renewed on all domains.",
+    answer: "Yes. Every shared hosting plan includes Imunify360 security protection with proactive malware scanning and Web Application Firewall (WAF) filtering to help protect your hosted files and applications.",
     defaultOpen: false
   },
   {
-    id: "faq-daily-backups-jetbackup",
-    category: "security",
-    categoryLabel: "Security & Backups",
-    question: "Are automated daily backups included, and how do I restore them?",
-    answer: "Yes. Automated daily snapshots are captured using JetBackup 5 and stored in a secure offsite disaster-recovery location. From inside your cPanel dashboard, you can perform 1-click self-service restores for full accounts, individual files, databases, or email mailboxes at any time without opening a support ticket.",
+    id: "faq-billing-cycles-renewals",
+    category: "billing",
+    categoryLabel: "Billing & Renewals",
+    question: "Which billing cycles are available and are renewal prices higher?",
+    answer: "You can choose Monthly, 6 Months (Semi-Annual), or 12 Months (Annual) billing. Initial purchase and renewal rates are identical at current renewal pricing — there are no hidden renewal hikes. A 1.99% transaction fee and applicable taxes may apply at checkout.",
     defaultOpen: false
   },
   {
@@ -89,7 +77,7 @@ const sharedHostingFaqs = [
     category: "general",
     categoryLabel: "General & cPanel",
     question: "Can I host multiple domains and websites on one plan?",
-    answer: "Our Basic plan is tailored for 1 website, while our Standard and Advanced plans allow you to host multiple websites under one hosting package by adding secondary addon domains inside your cPanel. Each website maintains its own isolated root directory and SSL certificate.",
+    answer: "Shared Basic supports 1 website, Shared Starter supports up to 5 websites, and Shared Elite supports up to 20 websites.",
     defaultOpen: false
   },
   {
@@ -97,39 +85,23 @@ const sharedHostingFaqs = [
     category: "general",
     categoryLabel: "General & cPanel",
     question: "Can I create custom business email accounts (like you@yourdomain.com)?",
-    answer: "Yes. You can create custom domain-branded email addresses directly in cPanel. Features include webmail access (Roundcube), IMAP/POP3 mobile synchronization (Outlook, Apple Mail, Gmail), autoresponders, email forwarding, and SpamAssassin anti-spam filtering.",
-    defaultOpen: false
-  },
-  {
-    id: "faq-php-versions-databases",
-    category: "speed",
-    categoryLabel: "Speed & Tech",
-    question: "Which PHP versions, databases, and developer tools are supported?",
-    answer: "We provide an interactive Multi-PHP Selector supporting PHP 8.1, 8.2, 8.3, and 8.4 with OPcache acceleration. For databases, we run MariaDB 10.6+ and MySQL 8 with phpMyAdmin access. Developer runtimes like Node.js, Python, Ruby, and Git version control are also supported.",
-    defaultOpen: false
-  },
-  {
-    id: "faq-money-back-guarantee",
-    category: "migration",
-    categoryLabel: "Migration & Support",
-    question: "Is there a money-back guarantee?",
-    answer: "Yes! Hostamble provides an unconditional 30-day money-back guarantee on annual shared hosting plans. If you are not completely satisfied with our server performance or support within your first 30 days, we will issue a full refund with zero questions asked.",
+    answer: "Yes. Shared Basic includes 1 email account, Shared Starter includes 5 email accounts, and Shared Elite includes 20 email accounts with webmail and IMAP/SMTP support.",
     defaultOpen: false
   },
   {
     id: "faq-upgrade-plan",
     category: "general",
     categoryLabel: "General & cPanel",
-    question: "Can I upgrade to a higher shared hosting or VPS plan as my traffic grows?",
-    answer: "Absolutely. You can seamlessly scale your hosting plan at any time through the client dashboard. Upgrades are instantaneous, preserve all files and databases, and involve zero downtime. When your business outgrows shared hosting, our team can migrate you to a dedicated Cloud VPS with 1 click.",
+    question: "Can I upgrade to a higher shared hosting plan as my website grows?",
+    answer: "Yes. You can upgrade between Shared Basic, Shared Starter, and Shared Elite anytime through your Hostamble client portal as your website, storage, or database requirements increase.",
     defaultOpen: false
   },
   {
     id: "faq-customer-support",
-    category: "migration",
-    categoryLabel: "Migration & Support",
+    category: "security",
+    categoryLabel: "Security & Support",
     question: "How do I get technical support when I need assistance?",
-    answer: "Our expert technical team is available 24/7/365. You can reach out directly via WhatsApp for rapid personal assistance, start a Live Chat on our website, or open a support ticket in your client dashboard. Average response time on WhatsApp is under 5 minutes.",
+    answer: "You can reach our technical support team directly on WhatsApp, start a Live Chat on our website, or open a support ticket in your Hostamble client dashboard.",
     defaultOpen: false
   }
 ];
@@ -137,16 +109,15 @@ const sharedHostingFaqs = [
 const sharedHostingFaqCategories = [
   { id: "all", label: "All Questions" },
   { id: "general", label: "General & cPanel" },
-  { id: "speed", label: "Speed & Technology" },
-  { id: "security", label: "Security & Backups" },
-  { id: "migration", label: "Migration & Support" }
+  { id: "billing", label: "Billing & Renewals" },
+  { id: "security", label: "Security & Support" }
 ];
 ---
 
 <Layout 
-  title="Affordable Shared Web Hosting Plans with cPanel & Free SSL | Hostamble"
-  description="Host your website on fast, secure cPanel shared hosting starting at affordable rates. Includes free SSL, unmetered bandwidth, NVMe SSD storage, and dedicated WhatsApp support."
-  keywords="shared hosting, cpanel hosting, affordable web hosting india, cheap shared hosting, fast website hosting"
+  title="Affordable Shared Web Hosting from ₹59/mo with cPanel | Hostamble"
+  description={`Shared cPanel web hosting starting at ${sharedHosting.heroStartPrice.inr} (annual billing) or ${plans.basic.pricing.monthly.inr}/mo monthly. Verified resources, Imunify360 security, and no hidden renewal hikes.`}
+  keywords="shared hosting, cpanel hosting, affordable web hosting india, cheap shared hosting, imunify360 hosting"
 >
 <!--mobile menu end here-->
 
@@ -163,32 +134,32 @@ const sharedHostingFaqCategories = [
                               <span class="eyebrow-dot"></span>
                               <span class="eyebrow-label">SHARED HOSTING</span>
                               <span class="eyebrow-sep">•</span>
-                              <span class="eyebrow-tag">FROM <span data-inr={sharedHosting.heroStartPrice.inr} data-usd={sharedHosting.heroStartPrice.usd}>{sharedHosting.heroStartPrice.inr}</span></span>
+                              <span class="eyebrow-tag">FROM <span data-inr={`${sharedHosting.heroStartPrice.inr} (ANNUAL)`} data-usd={`${sharedHosting.heroStartPrice.usd} (ANNUAL)`}>{sharedHosting.heroStartPrice.inr} (ANNUAL)</span></span>
                            </div>
                            <h1 class="title" data-sal-delay="200" data-sal="slide-up" data-sal-duration="800">
-                              Fast, Reliable Shared Hosting Built for High Performance
+                              Reliable Shared Hosting Built on cPanel
                            </h1>
                            <p class="description mb-4" data-sal-delay="250" data-sal="slide-up" data-sal-duration="800">
-                              Perfect for personal blogs, business portfolios, and fast-growing sites. Powered by LiteSpeed Enterprise, pure NVMe SSDs, and genuine cPanel.
+                              Ideal for personal blogs, business portfolios, and multi-site projects. Includes cPanel, Imunify360 security, and transparent renewal pricing with no hidden hikes.
                            </p>
 
                            <div class="hero-features-list mb-4 d-flex flex-wrap gap-2" data-sal="slide-up" data-sal-delay="280" data-sal-duration="800">
                               <div class="hero-pill-badge">
-                                 <i class="ri-flashlight-fill text-primary-accent"></i>
-                                 <span>LiteSpeed Turbo</span>
+                                 <i class="ri-dashboard-3-line text-primary-accent"></i>
+                                 <span>cPanel Control</span>
                               </div>
                               <div class="hero-pill-badge">
                                  <i class="ri-shield-check-fill text-success-accent"></i>
-                                 <span>Free SSL &amp; JetBackup</span>
+                                 <span>Imunify360 Security</span>
                               </div>
                               <div class="hero-pill-badge">
-                                 <i class="ri-dashboard-3-line text-warning"></i>
-                                 <span>cPanel Control</span>
+                                 <i class="ri-price-tag-3-line text-warning"></i>
+                                 <span>Identical Renewals</span>
                               </div>
                            </div>
 
                            <div class="read-more-btn" data-sal-delay="300" data-sal="slide-up" data-sal-duration="800">
-                              <a class="ace-btn" href="#plans">Get Started Today <i class="icon-arrow-right-line-right"></i></a>
+                              <a class="ace-btn" href="#plans">Get Started from <span data-inr={plans.basic.pricing.monthly.inr} data-usd={plans.basic.pricing.monthly.usd}>{plans.basic.pricing.monthly.inr}</span>/mo <i class="icon-arrow-right-line-right"></i></a>
                            </div>
                            <div class="arrow-sign d-lg-block d-none">
                               <img src="/assets/images/arrow.png" alt="Banner Images" data-sal-delay="150" data-sal="fade" data-sal-duration="800">
@@ -199,20 +170,20 @@ const sharedHostingFaqCategories = [
                   <div class="col-lg-6">
                      <InteractiveHeroIllustration 
                        image="/assets/images/banner05.png"
-                       alt="Hostamble cPanel NVMe Shared Web Hosting Platform"
-                       badge1Label="99.9% Uptime"
-                       badge1Value="Zero-Downtime NVMe"
-                       badge1Icon="ri-pulse-line"
-                       badge2Label="LiteSpeed Turbo"
-                       badge2Value="10x Faster PHP"
-                       badge2Tag="NVMe TURBO"
-                       badge2Icon="ri-rocket-2-fill"
-                       badge3Label="cPanel Included"
-                       badge3Value="Official Dashboard"
-                       badge3Icon="ri-dashboard-3-line"
-                       badge4Label="Free SSL & Backups"
-                       badge4Value="Automated JetBackup"
-                       badge4Icon="ri-shield-check-fill"
+                       alt="Hostamble cPanel Shared Web Hosting Platform"
+                       badge1Label="cPanel Included"
+                       badge1Value="Easy Control Panel"
+                       badge1Icon="ri-dashboard-3-line"
+                       badge2Label="Imunify360"
+                       badge2Value="Active Security Shield"
+                       badge2Tag="VERIFIED"
+                       badge2Icon="ri-shield-check-fill"
+                       badge3Label="Clear Quotas"
+                       badge3Value="10–70 GB Storage"
+                       badge3Icon="ri-server-line"
+                       badge4Label="WhatsApp Help"
+                       badge4Value="Direct Support"
+                       badge4Icon="ri-whatsapp-fill"
                      />
                   </div>
                </div>
@@ -261,8 +232,7 @@ const sharedHostingFaqCategories = [
                                     data-cycle="monthly"
                                     onclick="updatePricing('monthly');"
                                     type="button"
-                                    aria-pressed="false">Monthly</button
-                                >
+                                    aria-pressed="false">Monthly</button>
                             </li>
 
                             <li class="nav-item">
@@ -272,390 +242,102 @@ const sharedHostingFaqCategories = [
                                     data-cycle="semiannual"
                                     onclick="updatePricing('semiannual');"
                                     type="button"
-                                    aria-pressed="false">Semi-Annual <span class="badge-best-value ms-1">20% OFF</span></button
-                                >
-                            </li>
-
-                            <li class="nav-item">
-                                <button
-                                    class="nav-link"
-                                    id="annual-plan-btn"
-                                    data-cycle="annual"
-                                    onclick="updatePricing('annual');"
-                                    type="button"
-                                    aria-pressed="false">Annual <span class="badge-best-value ms-1">36% OFF</span></button
-                                >
+                                    aria-pressed="false">6 Months <span class="badge-best-value ms-1" data-inr={`Up to ${maxSemiInrPct}% OFF`} data-usd={`Up to ${maxSemiUsdPct}% OFF`}>Up to {maxSemiInrPct}% OFF</span></button>
                             </li>
 
                             <li class="nav-item">
                                 <button
                                     class="nav-link active"
-                                    id="biennial-plan-btn"
-                                    data-cycle="biennial"
-                                    onclick="updatePricing('biennial');"
+                                    id="annual-plan-btn"
+                                    data-cycle="annual"
+                                    onclick="updatePricing('annual');"
                                     type="button"
-                                    aria-pressed="true">2 Years <span class="badge-best-value ms-1">54% OFF</span></button
-                                >
+                                    aria-pressed="true">12 Months <span class="badge-best-value ms-1" data-inr={`Best Value • Up to ${maxAnnualInrPct}% OFF`} data-usd={`Best Value • Up to ${maxAnnualUsdPct}% OFF`}>Best Value • Up to {maxAnnualInrPct}% OFF</span></button>
                             </li>
                         </ul>
                     </div>
                 </div>
             </div>
 
-            <!-- Top Special Offer Banner (Theme Native) -->
-            <div class="pricing-domain-offer free-domain" data-sal="slide-up" data-sal-delay="100" data-sal-duration="800">
-                <div class="domain-offer-inner">
-                    <span class="offer-tag">
-                        <i class="ri-gift-line"></i> FREE DOMAIN
-                    </span>
-                    <div class="offer-content">
-                        <span class="offer-headline"><strong>Special Offer:</strong> 1 Free domain registration (.shop, .site, .fun, .sbs, .space) included with 2-Year plans for the first year.</span>
-                        <span class="offer-subtext">Domain renewal charged separately from year two. Applicable taxes extra.</span>
+            <div class="row g-5 mt-2">
+                {sharedPlanList.map((plan, idx) => (
+                    <div
+                        class="col-xl-4 col-lg-6 col-md-6 col-12"
+                        data-sal="slide-up"
+                        data-sal-delay={150 + idx * 50}
+                        data-sal-duration="800"
+                    >
+                        <div class={`pricing-table ${plan.isPopular ? 'active' : ''}`}>
+                            <div class="pricing-header">
+                                {plan.badge && (
+                                    <div class="ace-badge">
+                                        <span>{plan.badge}</span>
+                                    </div>
+                                )}
+
+                                <h3 class="title">{plan.id.toUpperCase()}</h3>
+                                <p class="plan-tagline-sub">{plan.tagline}</p>
+
+                                <div class="price-wrap">
+                                    <div class="monthly-pricing" style="display: none;">
+                                        <div class="price-main-row">
+                                            <span class="amount" data-inr={plan.pricing.monthly.inr} data-usd={plan.pricing.monthly.usd}>{plan.pricing.monthly.inr}</span>
+                                            <span class="duration">/mo</span>
+                                        </div>
+                                        <div class="plan-billing-sub">
+                                            <span class="billing-total-line" data-inr={plan.pricing.monthly.totalInr} data-usd={plan.pricing.monthly.totalUsd}>{plan.pricing.monthly.totalInr}</span>
+                                            <span class="billing-renew-line" data-inr={plan.pricing.monthly.renewalInr} data-usd={plan.pricing.monthly.renewalUsd}>{plan.pricing.monthly.renewalInr}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="semiannual-pricing" style="display: none;">
+                                        <div class="price-main-row">
+                                            <span class="amount" data-inr={plan.pricing.semiannual.inr} data-usd={plan.pricing.semiannual.usd}>{plan.pricing.semiannual.inr}</span>
+                                            <span class="duration">/mo</span>
+                                            <span class="plan-save-badge" data-inr={plan.pricing.semiannual.discountInr} data-usd={plan.pricing.semiannual.discountUsd}>{plan.pricing.semiannual.discountInr}</span>
+                                        </div>
+                                        <div class="plan-billing-sub">
+                                            <span class="billing-total-line" data-inr={plan.pricing.semiannual.totalInr} data-usd={plan.pricing.semiannual.totalUsd}>{plan.pricing.semiannual.totalInr}</span>
+                                            <span class="billing-renew-line" data-inr={plan.pricing.semiannual.renewalInr} data-usd={plan.pricing.semiannual.renewalUsd}>{plan.pricing.semiannual.renewalInr}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="annual-pricing" style="display: block;">
+                                        <div class="price-main-row">
+                                            <span class="amount" data-inr={plan.pricing.annual.inr} data-usd={plan.pricing.annual.usd}>{plan.pricing.annual.inr}</span>
+                                            <span class="duration">/mo</span>
+                                            <span class="plan-save-badge" data-inr={plan.pricing.annual.discountInr} data-usd={plan.pricing.annual.discountUsd}>{plan.pricing.annual.discountInr}</span>
+                                        </div>
+                                        <div class="plan-billing-sub">
+                                            <span class="billing-total-line" data-inr={plan.pricing.annual.totalInr} data-usd={plan.pricing.annual.totalUsd}>{plan.pricing.annual.totalInr}</span>
+                                            <span class="billing-renew-line" data-inr={plan.pricing.annual.renewalInr} data-usd={plan.pricing.annual.renewalUsd}>{plan.pricing.annual.renewalInr}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pricing-body">
+                                <ul class="list-item">
+                                    {plan.features.map((feat) => (
+                                        <li style="color: #000; font-weight: bold;">{feat}</li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            <div class="pricing-btn">
+                                <a
+                                    class={plan.isPopular ? 'ace-btn' : 'ace-btn btn-dark'}
+                                    data-base-url={plan.orderUrl}
+                                    href={plan.pricing.annual.cartUrl}
+                                >Buy This Plan</a>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                ))}
             </div>
-
-            <div class="row g-5">
-                <!-- Basic Plan -->
-                <div
-                    class="col-xl-4 col-lg-6 col-md-6 col-12"
-                    data-sal="slide-up"
-                    data-sal-delay="150"
-                    data-sal-duration="800"
-                >
-                    <div class="pricing-table">
-                        <div class="pricing-header">
-                            <h3 class="title">Basic</h3>
-
-                            <div class="price-wrap">
-                                <div
-                                    class="biennial-pricing"
-                                    style="display: block;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.basic.pricing.biennial?.inr}
-                                        data-usd={plans.basic.pricing.biennial?.usd}
-                                        >{plans.basic.pricing.biennial?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="monthly-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.basic.pricing.monthly.inr}
-                                        data-usd={plans.basic.pricing.monthly.usd}
-                                        >{plans.basic.pricing.monthly.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="semiannual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.basic.pricing.semiannual?.inr}
-                                        data-usd={plans.basic.pricing.semiannual?.usd}
-                                        >{plans.basic.pricing.semiannual?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="annual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.basic.pricing.annual.inr}
-                                        data-usd={plans.basic.pricing.annual.usd}
-                                        >{plans.basic.pricing.annual.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pricing-body">
-                            <ul class="list-item">
-                                <li style="color: #000; font-weight: bold;">
-                                    1 website
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    10 GB SSD storage
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    1 TB monthly bandwidth
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    1 email account — 500 MB
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Free SSL certificate
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    WordPress + Softaculous installer
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    5 databases + 3 subdomains
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Daily backups — 3-day retention
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    1 standard website migration
-                                </li>
-                                <li class="free-domain" style="color: #000; font-weight: bold;">
-                                    1 domain free for 1 year — two-year plan only
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div class="pricing-btn">
-                            <a
-                                class="ace-btn btn-dark"
-                                data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=32"
-                                href="https://hostamble.com/dash/cart.php?a=add&pid=32&billingcycle=biennially"
-                                >Buy This Plan</a
-                            >
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Starter Plan -->
-                <div
-                    class="col-xl-4 col-lg-6 col-md-6 col-12"
-                    data-sal="slide-up"
-                    data-sal-delay="200"
-                    data-sal-duration="800"
-                >
-                    <div class="pricing-table active">
-                        <div class="pricing-header">
-                            <div class="ace-badge">
-                                <span>Recommended</span>
-                            </div>
-
-                            <h3 class="title">Starter</h3>
-
-                            <div class="price-wrap">
-                                <div
-                                    class="biennial-pricing"
-                                    style="display: block;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.starter.pricing.biennial?.inr}
-                                        data-usd={plans.starter.pricing.biennial?.usd}
-                                        >{plans.starter.pricing.biennial?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="monthly-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.starter.pricing.monthly.inr}
-                                        data-usd={plans.starter.pricing.monthly.usd}
-                                        >{plans.starter.pricing.monthly.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="semiannual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.starter.pricing.semiannual?.inr}
-                                        data-usd={plans.starter.pricing.semiannual?.usd}
-                                        >{plans.starter.pricing.semiannual?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="annual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.starter.pricing.annual.inr}
-                                        data-usd={plans.starter.pricing.annual.usd}
-                                        >{plans.starter.pricing.annual.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pricing-body">
-                            <ul class="list-item">
-                                <li style="color: #000; font-weight: bold;">
-                                    5 websites
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    40 GB SSD storage
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    3 TB monthly bandwidth
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    5 email accounts — 1 GB each
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Free SSL for all hosted websites
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    WordPress + Softaculous installer
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    LiteSpeed Server
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Imunify360 security protection
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Daily backups — 3-day retention
-                                </li>
-                                <li class="free-domain" style="color: #000; font-weight: bold;">
-                                    1 domain free for 1 year — two-year plan only
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div class="pricing-btn">
-                            <a
-                                class="ace-btn"
-                                data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=33"
-                                href="https://hostamble.com/dash/cart.php?a=add&pid=33&billingcycle=biennially"
-                                >Buy This Plan</a
-                            >
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Elite Plan -->
-                <div
-                    class="col-xl-4 col-lg-6 col-md-6 col-12"
-                    data-sal="slide-up"
-                    data-sal-delay="250"
-                    data-sal-duration="800"
-                >
-                    <div class="pricing-table">
-                        <div class="pricing-header">
-                            <h3 class="title">Elite</h3>
-
-                            <div class="price-wrap">
-                                <div
-                                    class="biennial-pricing"
-                                    style="display: block;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.elite.pricing.biennial?.inr}
-                                        data-usd={plans.elite.pricing.biennial?.usd}
-                                        >{plans.elite.pricing.biennial?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="monthly-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.elite.pricing.monthly.inr}
-                                        data-usd={plans.elite.pricing.monthly.usd}
-                                        >{plans.elite.pricing.monthly.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="semiannual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.elite.pricing.semiannual?.inr}
-                                        data-usd={plans.elite.pricing.semiannual?.usd}
-                                        >{plans.elite.pricing.semiannual?.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-
-                                <div
-                                    class="annual-pricing"
-                                    style="display: none;"
-                                >
-                                    <span
-                                        class="amount"
-                                        data-inr={plans.elite.pricing.annual.inr}
-                                        data-usd={plans.elite.pricing.annual.usd}
-                                        >{plans.elite.pricing.annual.inr}</span
-                                    >
-                                    <span class="duration">/Monthly</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pricing-body">
-                            <ul class="list-item">
-                                <li style="color: #000; font-weight: bold;">
-                                    20 websites
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    100 GB NVMe SSD storage
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    500 GB monthly bandwidth
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    20 email accounts — 1 GB each
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Free SSL for all hosted websites
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    WordPress + Softaculous installer
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    LiteSpeed Server
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Imunify360 security protection
-                                </li>
-                                <li style="color: #000; font-weight: bold;">
-                                    Daily backups — 3-day retention
-                                </li>
-                                <li class="free-domain" style="color: #000; font-weight: bold;">
-                                    1 domain free for 1 year — two-year plan only
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div class="pricing-btn">
-                            <a
-                                class="ace-btn btn-dark"
-                                data-base-url="https://hostamble.com/dash/cart.php?a=add&pid=35"
-                                href="https://hostamble.com/dash/cart.php?a=add&pid=35&billingcycle=biennially"
-                                >Buy This Plan</a
-                            >
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <p class="pricing-tax-note text-center mt-4 mb-0">
+                *{WHMCS_CONFIG.pricingDisclosure}
+            </p>
 
             <!-- Technical Comparison Specs Table -->
             <PlanSpecsTable title="Shared Hosting Technical Specifications" specs={sharedPlanSpecs} />
@@ -710,7 +392,7 @@ const sharedHostingFaqCategories = [
                         </svg>
                     </div>
                     
-                    <!-- Card 1: LiteSpeed Turbo NVMe Hosting -->
+                    <!-- Card 1: Verified Resource Quotas -->
                     <div class="col-lg-4 col-md-6 col-12 d-flex" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
                         <div class="service-card service-card-3 text-left flow-enhanced-card w-100">
                             <span class="card-flow-num" aria-hidden="true">01</span>
@@ -718,14 +400,14 @@ const sharedHostingFaqCategories = [
                             <div class="inner">
                                 <div class="icon">
                                     <span>
-                                        <i class="ri-flashlight-line"></i>
+                                        <i class="ri-server-line"></i>
                                     </span>
                                 </div>
                                 <div class="content">
-                                    <h6 class="title">LiteSpeed Turbo Hosting</h6>
-                                    <p class="description">Enterprise LiteSpeed Web Server with built-in LSCache and pure NVMe SSDs delivers 10x faster dynamic PHP loading and instant page delivery.</p>
+                                    <h6 class="title">Clear Resource Quotas</h6>
+                                    <p class="description">Every plan comes with clearly defined website, storage, bandwidth, MySQL database, and subdomain allocations.</p>
                                     <div class="card-feature-tag">
-                                        <i class="ri-flashlight-line"></i> LiteSpeed Turbo
+                                        <i class="ri-check-double-line"></i> Clear Limits
                                     </div>
                                 </div>
                             </div>
@@ -744,17 +426,17 @@ const sharedHostingFaqCategories = [
                                     </span>
                                 </div>
                                 <div class="content">
-                                    <h6 class="title">Professional Email Included</h6>
-                                    <p class="description">Create custom @yourdomain.com inboxes with responsive Webmail, IMAP/POP3 mobile sync, forwarders, autoresponders, and automated anti-spam.</p>
+                                    <h6 class="title">Domain Email Accounts</h6>
+                                    <p class="description">Create custom @yourdomain.com mailboxes inside cPanel with webmail access and IMAP/SMTP support.</p>
                                     <div class="card-feature-tag">
-                                        <i class="ri-mail-check-line"></i> Free Inboxes Included
+                                        <i class="ri-mail-check-line"></i> Custom Mailboxes
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                    
-                    <!-- Card 3: Genuine cPanel & 1-Click Apps -->
+                    <!-- Card 3: Genuine cPanel & Imunify360 -->
                     <div class="col-lg-4 col-md-6 col-12 d-flex" data-sal-delay="250" data-sal="slide-up" data-sal-duration="800">
                         <div class="service-card service-card-3 text-left flow-enhanced-card w-100">
                             <span class="card-flow-num" aria-hidden="true">03</span>
@@ -766,10 +448,10 @@ const sharedHostingFaqCategories = [
                                     </span>
                                 </div>
                                 <div class="content">
-                                    <h6 class="title">Official cPanel &amp; Softaculous</h6>
-                                    <p class="description">Manage your entire hosting environment effortlessly with industry-standard cPanel, MariaDB databases, File Manager, and 400+ 1-click app installs.</p>
+                                    <h6 class="title">cPanel &amp; Imunify360</h6>
+                                    <p class="description">Manage files, MySQL databases, domains, and email accounts in cPanel, protected by Imunify360 security.</p>
                                     <div class="card-feature-tag">
-                                        <i class="ri-dashboard-line"></i> Genuine cPanel
+                                        <i class="ri-dashboard-line"></i> cPanel Included
                                     </div>
                                 </div>
                             </div>
@@ -797,7 +479,7 @@ const sharedHostingFaqCategories = [
         <!-- =========================================================
              INTERACTIVE SHOPPING CARTS & 400+ APPS (SOFTACULOUS)
              ========================================================= -->
-        <SoftaculousAppsShowcase />
+        <!-- Verified Hosting Capabilities -->
 
         <!-- =========================================================
              FEATURED ARCHITECTURE: Next-Gen Shared Cloud (3D Transparent Render)
@@ -810,87 +492,87 @@ const sharedHostingFaqCategories = [
                     <div class="section-title text-start mb-4">
                        <div class="arch-section-badge mb-3">
                           <span class="arch-badge-pulse-dot"></span>
-                          <span class="arch-badge-text">CLOUD CLUSTER ARCHITECTURE</span>
+                          <span class="arch-badge-text">VERIFIED HOSTING STACK</span>
                        </div>
-                       <h2 class="title mb-3">Next-Gen NVMe Storage with Isolated CloudLinux Speed</h2>
+                       <h2 class="title mb-3">cPanel Hosting with Imunify360 Security</h2>
                        <p class="description">
-                          Unlike legacy budget web hosts that crowd hundreds of sites onto shared spinning disks, Hostamble partitions dedicated CPU cores, isolated LVE memory, and lightning-fast enterprise NVMe SSDs with LiteSpeed acceleration for every client.
+                          Every Hostamble Shared Hosting plan includes clear website, storage, bandwidth, database, and email allocations—backed by Imunify360 protection.
                        </p>
                     </div>
 
                     <div class="row g-3 g-md-4 mt-2">
-                       <!-- 1: LiteSpeed Turbo -->
+                       <!-- 1: cPanel -->
                        <div class="col-sm-6">
                           <div class="arch-spec-card arch-spec-litespeed">
                              <div class="arch-spec-top">
                                 <div class="arch-spec-icon-box">
-                                   <i class="ri-flashlight-fill"></i>
+                                   <i class="ri-dashboard-3-line"></i>
                                 </div>
-                                <span class="arch-spec-chip">10x Faster</span>
+                                <span class="arch-spec-chip">Control Panel</span>
                              </div>
                              <div class="arch-spec-body">
-                                <h4 class="arch-spec-title">LiteSpeed Turbo</h4>
-                                <p class="arch-spec-desc">Native HTTP/3 &amp; QUIC protocol acceleration with built-in server-level LSCache for WordPress &amp; WooCommerce.</p>
+                                <h4 class="arch-spec-title">cPanel Control Panel</h4>
+                                <p class="arch-spec-desc">Manage files, MySQL databases, subdomains, domains, and email mailboxes from one dashboard.</p>
                              </div>
                              <div class="arch-spec-footer">
-                                <span class="arch-spec-metric"><i class="ri-speed-up-line"></i> 300% Faster TTFB</span>
+                                <span class="arch-spec-metric"><i class="ri-check-line"></i> Included on All Plans</span>
                              </div>
                           </div>
                        </div>
 
-                       <!-- 2: CloudLinux CageFS -->
+                       <!-- 2: Resource Allocations -->
                        <div class="col-sm-6">
                           <div class="arch-spec-card arch-spec-cloudlinux">
                              <div class="arch-spec-top">
                                 <div class="arch-spec-icon-box">
-                                   <i class="ri-cpu-line"></i>
+                                   <i class="ri-server-line"></i>
                                 </div>
-                                <span class="arch-spec-chip">Isolated LVE</span>
+                                <span class="arch-spec-chip">Clear Quotas</span>
                              </div>
                              <div class="arch-spec-body">
-                                <h4 class="arch-spec-title">CloudLinux Isolation</h4>
-                                <p class="arch-spec-desc">Kernel-level CageFS virtualization guarantees your dedicated CPU &amp; RAM are never impacted by noisy neighbors.</p>
+                                <h4 class="arch-spec-title">Transparent Plan Limits</h4>
+                                <p class="arch-spec-desc">Clear allocations from 10 GB to 70 GB storage, 1 TB to 5 TB monthly bandwidth, and up to 20 hosted websites.</p>
                              </div>
                              <div class="arch-spec-footer">
-                                <span class="arch-spec-metric"><i class="ri-shield-keyhole-line"></i> 100% Resource Cage</span>
+                                <span class="arch-spec-metric"><i class="ri-shield-keyhole-line"></i> Transparent Limits</span>
                              </div>
                           </div>
                        </div>
 
-                       <!-- 3: Pure NVMe RAID-10 -->
+                       <!-- 3: Business Email -->
                        <div class="col-sm-6">
                           <div class="arch-spec-card arch-spec-nvme">
                              <div class="arch-spec-top">
                                 <div class="arch-spec-icon-box">
-                                   <i class="ri-hard-drive-2-fill"></i>
+                                   <i class="ri-mail-check-line"></i>
                                 </div>
-                                <span class="arch-spec-chip">PCIe 4.0 Array</span>
+                                <span class="arch-spec-chip">Domain Email</span>
                              </div>
                              <div class="arch-spec-body">
-                                <h4 class="arch-spec-title">Pure NVMe Storage</h4>
-                                <p class="arch-spec-desc">Enterprise solid-state drives in high-redundancy RAID-10 push up to 3,500 MB/s read/write speed for instantaneous queries.</p>
+                                <h4 class="arch-spec-title">Domain Email Accounts</h4>
+                                <p class="arch-spec-desc">Create 1 to 20 custom @yourdomain mailboxes directly inside cPanel with webmail access.</p>
                              </div>
                              <div class="arch-spec-footer">
-                                <span class="arch-spec-metric"><i class="ri-rocket-line"></i> 3,500 MB/s Low Latency</span>
+                                <span class="arch-spec-metric"><i class="ri-mail-send-line"></i> Webmail &amp; IMAP/SMTP</span>
                              </div>
                           </div>
                        </div>
 
-                       <!-- 4: Imunify360 & JetBackup -->
+                       <!-- 4: Imunify360 -->
                        <div class="col-sm-6">
                           <div class="arch-spec-card arch-spec-security">
                              <div class="arch-spec-top">
                                 <div class="arch-spec-icon-box">
                                    <i class="ri-shield-flash-fill"></i>
                                 </div>
-                                <span class="arch-spec-chip">AI WAF Active</span>
+                                <span class="arch-spec-chip">Active WAF</span>
                              </div>
                              <div class="arch-spec-body">
-                                <h4 class="arch-spec-title">Imunify360 &amp; JetBackup</h4>
-                                <p class="arch-spec-desc">Proactive real-time malware cleanup, zero-day threat shield, plus automated daily snapshots with 1-click self-restore.</p>
+                                <h4 class="arch-spec-title">Imunify360 Security</h4>
+                                <p class="arch-spec-desc">Proactive malware scanning, Web Application Firewall filtering, and brute-force protection active across your account.</p>
                              </div>
                              <div class="arch-spec-footer">
-                                <span class="arch-spec-metric"><i class="ri-history-line"></i> Daily Offsite Backups</span>
+                                <span class="arch-spec-metric"><i class="ri-shield-check-line"></i> Verified Protection</span>
                              </div>
                           </div>
                        </div>
@@ -900,9 +582,9 @@ const sharedHostingFaqCategories = [
                        <div class="d-flex flex-wrap align-items-center gap-3">
                           <a href="#plans" class="ace-btn"><span>Choose Your Plan</span> <i class="icon-arrow-right-line-right"></i></a>
                           <div class="arch-trust-badges d-flex flex-wrap align-items-center gap-3">
-                             <span class="arch-trust-item"><i class="ri-checkbox-circle-fill text-success"></i> Free cPanel Migration</span>
-                             <span class="arch-trust-item"><i class="ri-checkbox-circle-fill text-success"></i> 99.9% Uptime SLA</span>
-                             <span class="arch-trust-item"><i class="ri-checkbox-circle-fill text-success"></i> Instant Setup</span>
+                             <span class="arch-trust-item"><i class="ri-checkbox-circle-fill text-success"></i> cPanel Included</span>
+                             <span class="arch-trust-item"><i class="ri-checkbox-circle-fill text-success"></i> Imunify360 Active</span>
+                             <span class="arch-trust-item"><i class="ri-checkbox-circle-fill text-success"></i> No Renewal Hikes</span>
                           </div>
                        </div>
                     </div>
@@ -919,7 +601,7 @@ const sharedHostingFaqCategories = [
                        <div class="arch-img-wrapper position-relative">
                           <img 
                              src="/assets/images/cloud-cluster-architecture.png" 
-                             alt="Hostamble Next-Gen NVMe Cloud Cluster Architecture" 
+                             alt="Hostamble cPanel and Imunify360 Infrastructure" 
                              class="img-fluid arch-main-img" 
                              loading="lazy"
                           />
@@ -936,39 +618,39 @@ const sharedHostingFaqCategories = [
                              </div>
                           </div>
 
-                          <!-- Floating Telemetry Pill 2: LiteSpeed (Top Right) -->
+                          <!-- Floating Telemetry Pill 2: cPanel (Top Right) -->
                           <div class="arch-floating-pill pill-litespeed">
                              <span class="arch-beacon-dot beacon-orange"></span>
                              <div class="arch-pill-icon-box icon-orange">
-                                <i class="ri-rocket-2-fill"></i>
+                                <i class="ri-dashboard-3-line"></i>
                              </div>
                              <div class="text-start">
-                                <div class="arch-pill-title">LiteSpeed Turbo</div>
-                                <div class="arch-pill-sub">10x Faster Dynamic PHP</div>
+                                <div class="arch-pill-title">cPanel Dashboard</div>
+                                <div class="arch-pill-sub">Files, DBs &amp; Domains</div>
                              </div>
                           </div>
 
-                          <!-- Floating Telemetry Pill 3: NVMe RAID-10 (Bottom Left) -->
+                          <!-- Floating Telemetry Pill 3: Storage & Bandwidth (Bottom Left) -->
                           <div class="arch-floating-pill pill-nvme">
                              <span class="arch-beacon-dot beacon-blue"></span>
                              <div class="arch-pill-icon-box icon-blue">
                                 <i class="ri-hard-drive-2-fill"></i>
                              </div>
                              <div class="text-start">
-                                <div class="arch-pill-title">PCIe 4.0 NVMe RAID-10</div>
-                                <div class="arch-pill-sub">3,500 MB/s Low-Latency I/O</div>
+                                <div class="arch-pill-title">10–70 GB Storage</div>
+                                <div class="arch-pill-sub">1–5 TB Monthly Bandwidth</div>
                              </div>
                           </div>
 
-                          <!-- Floating Telemetry Pill 4: CloudLinux OS (Bottom Right) -->
+                          <!-- Floating Telemetry Pill 4: Email & Databases (Bottom Right) -->
                           <div class="arch-floating-pill pill-cloudlinux">
                              <span class="arch-beacon-dot beacon-purple"></span>
                              <div class="arch-pill-icon-box icon-purple">
-                                <i class="ri-cpu-line"></i>
+                                <i class="ri-mail-check-line"></i>
                              </div>
                              <div class="text-start">
-                                <div class="arch-pill-title">CloudLinux CageFS</div>
-                                <div class="arch-pill-sub">Dedicated CPU &amp; RAM Guarantee</div>
+                                <div class="arch-pill-title">Domain Email</div>
+                                <div class="arch-pill-sub">Webmail &amp; IMAP/SMTP</div>
                              </div>
                           </div>
                        </div>
@@ -1014,9 +696,9 @@ const sharedHostingFaqCategories = [
                  <div class="col-12" data-sal-delay="150" data-sal="slide-up" data-sal-duration="800">
                     <div class="section-title text-center">
                        <span class="pre-title">Hosting Features</span>
-                       <h3 class="title">Under the Hood: Built for Extreme Speed &amp; 99.9% Uptime</h3>
+                       <h3 class="title">Under the Hood: Verified cPanel &amp; Security Stack</h3>
                        <p class="description max-w-750 mx-auto mt-2 text-muted">
-                          We don't cut corners on server hardware. Every Hostamble Shared Hosting plan is provisioned on high-frequency enterprise processors, isolated CloudLinux kernels, and modern developer runtimes.
+                          Every Hostamble Shared Hosting plan includes clear resource allocations, cPanel management, and active Imunify360 security.
                        </p>
                     </div>
                  </div>
@@ -1034,28 +716,24 @@ const sharedHostingFaqCategories = [
                              <span class="theme-hood-num">01</span>
                           </div>
                           <div class="content flex-grow-1">
-                             <h6 class="title">Compute &amp; NVMe Storage</h6>
-                             <p class="description">Enterprise-grade multi-core compute nodes built for uninterrupted 24/7 reliability.</p>
+                             <h6 class="title">Clear Storage &amp; Bandwidth</h6>
+                             <p class="description">Transparent resource limits tailored to your plan tier.</p>
                              <ul class="theme-spec-list">
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>AMD EPYC™ Enterprise CPUs</strong> with ultra-fast DDR5 ECC registered memory</span>
+                                   <span><strong>10 GB to 70 GB Storage</strong> across Basic, Starter, and Elite plans</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>Pure PCIe 4.0 NVMe SSDs</strong> configured in high-redundancy RAID-10 (up to 3,500 MB/s)</span>
+                                   <span><strong>1 TB to 5 TB Monthly Bandwidth</strong> for steady site traffic</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>CloudLinux OS 9 Isolation</strong> with dedicated LVE limits (no noisy neighbors)</span>
+                                   <span><strong>Up to 20 Websites</strong> supported on Elite</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>Tier-III Indian &amp; Global Datacenters</strong> with multi-homed 10Gbps low-latency network</span>
-                                </li>
-                                <li>
-                                   <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>99.9% Uptime SLA Guaranteed</strong> with 24/7 automated node failover monitoring</span>
+                                   <span><strong>Transparent Billing</strong> with identical initial and renewal pricing</span>
                                 </li>
                              </ul>
                           </div>
@@ -1074,28 +752,24 @@ const sharedHostingFaqCategories = [
                              <span class="theme-hood-num">02</span>
                           </div>
                           <div class="content flex-grow-1">
-                             <h6 class="title">Languages &amp; Web Server</h6>
-                             <p class="description">Developer-friendly software stack with full flexibility to select and customize your environment.</p>
+                             <h6 class="title">cPanel, Databases &amp; Email</h6>
+                             <p class="description">Standard cPanel tools to manage your files, databases, and domain mailboxes.</p>
                              <ul class="theme-spec-list">
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-secondary"></i>
-                                   <span><strong>Multi-PHP Selector</strong>: Switch instantly between PHP 8.1, 8.2, 8.3 &amp; 8.4</span>
+                                   <span><strong>cPanel Control Panel</strong> with File Manager &amp; domain tools</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-secondary"></i>
-                                   <span><strong>LiteSpeed Enterprise Web Server</strong> with native HTTP/3 &amp; QUIC protocol acceleration</span>
+                                   <span><strong>5 to 50 MySQL Databases</strong> with phpMyAdmin administration</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-secondary"></i>
-                                   <span><strong>MariaDB 10.6+ &amp; MySQL 8.0</strong> with phpMyAdmin web administration</span>
+                                   <span><strong>Up to 50 Subdomains</strong> across plans</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-secondary"></i>
-                                   <span><strong>Softaculous 1-Click Installer</strong> for 400+ applications (WordPress, WooCommerce, Joomla)</span>
-                                </li>
-                                <li>
-                                   <i class="ri-checkbox-circle-fill text-secondary"></i>
-                                   <span><strong>Developer Tools Ready</strong>: Node.js, Python, Ruby, and Git version control</span>
+                                   <span><strong>1 to 20 Email Accounts</strong> with webmail &amp; IMAP/SMTP</span>
                                 </li>
                              </ul>
                           </div>
@@ -1114,28 +788,24 @@ const sharedHostingFaqCategories = [
                              <span class="theme-hood-num">03</span>
                           </div>
                           <div class="content flex-grow-1">
-                             <h6 class="title">Security &amp; Automated Backups</h6>
-                             <p class="description">Proactive real-time defense against malware, botnets, zero-day vulnerabilities, and data loss.</p>
+                             <h6 class="title">Imunify360 Security</h6>
+                             <p class="description">Active server-level protection running across your shared hosting environment.</p>
                              <ul class="theme-spec-list">
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>Imunify360 AI Defense</strong> with real-time proactive malware detection &amp; auto-cleanup</span>
+                                   <span><strong>Imunify360 Malware Scanning</strong> to detect and clean threats</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>Smart Web Application Firewall (WAF)</strong> blocking SQL injection, XSS, &amp; brute-force</span>
+                                   <span><strong>Web Application Firewall (WAF)</strong> filtering common web exploits</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>Free Let's Encrypt Wildcard SSL</strong> with automatic 90-day renewal on all domains</span>
+                                   <span><strong>Brute-Force Protection</strong> safeguarding cPanel and web logins</span>
                                 </li>
                                 <li>
                                    <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>Automated JetBackup 5</strong> daily snapshots with 1-click self-restore inside cPanel</span>
-                                </li>
-                                <li>
-                                   <i class="ri-checkbox-circle-fill text-primary"></i>
-                                   <span><strong>SpamAssassin &amp; SPF/DKIM</strong> protection for clean, high-deliverability business email</span>
+                                   <span><strong>Direct WhatsApp &amp; Ticket Support</strong> from our team</span>
                                 </li>
                              </ul>
                           </div>
@@ -1163,10 +833,10 @@ const sharedHostingFaqCategories = [
              NEED HELP: Dedicated Concierge & WhatsApp Support
              ========================================================= -->
         <HelpCtaBlock 
-          title="Need help choosing or migrating your hosting?"
-          description="Have questions about cPanel, migrating your existing website from GoDaddy or Hostinger, or selecting the right shared hosting plan? Our dedicated technical team in India is ready to assist you on WhatsApp and Live Chat with fast, zero-downtime guidance."
-          conciergeNotice="Need urgent assistance with website migration, cPanel access, or plan selection? Reach our direct technical team immediately:"
-          whatsAppText="Hi%20Hostamble,%20I%20need%20help%20with%20cPanel%20shared%20hosting%20and%20migration"
+          title="Need help choosing your Shared Hosting plan?"
+          description="Have questions about cPanel, website limits, email quotas, or selecting the right shared hosting plan? Our technical team is ready to assist you on WhatsApp and Live Chat."
+          conciergeNotice="Need help with cPanel access or plan selection? Reach our technical team directly:"
+          whatsAppText="Hi%20Hostamble,%20I%20need%20help%20choosing%20a%20Shared%20Hosting%20plan"
           pillars={sharedHostingHelpPillars}
         />
 
@@ -1176,13 +846,13 @@ const sharedHostingFaqCategories = [
         <FaqBlock 
           preTitle="FAQS"
           title="Frequently Asked Questions"
-          description="Clear, honest answers about our cPanel shared hosting plans, LiteSpeed Turbo speed, Imunify360 security, and free website migrations."
+          description="Clear, honest answers about our cPanel shared hosting plans, billing cycles, Imunify360 security, and email limits."
           items={sharedHostingFaqs}
           categories={sharedHostingFaqCategories}
-          searchPlaceholder="Search shared hosting questions (e.g., cPanel, migration, backups, LiteSpeed, SSL, email)..."
+          searchPlaceholder="Search shared hosting questions (e.g., cPanel, Imunify360, email, renewal, upgrade)..."
           whatsAppText="Hi%20Hostamble,%20I%20have%20a%20question%20about%20your%20Shared%20Hosting%20plans"
           conciergeTitle="Still have questions about Shared Hosting?"
-          conciergeDesc="Our web hosting specialists are online 24/7 on WhatsApp and Live Chat to assist you with server recommendations and free site migrations."
+          conciergeDesc="Our hosting specialists are available on WhatsApp and Live Chat to help you pick the right plan."
         />
 
 

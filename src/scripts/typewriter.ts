@@ -4,11 +4,11 @@
 export function initTypewriter(
   elementId: string = "offerWord",
   words: string[] = [
-    "LiteSpeed NVMe",
     "cPanel Control",
-    "Free Domain & SSL",
-    "99.9% Uptime SLA",
-    "24/7 WhatsApp Support"
+    "Imunify360 Security",
+    "Transparent Pricing",
+    "WhatsApp Support",
+    "Annual Savings"
   ]
 ): void {
   const el = document.getElementById(elementId);

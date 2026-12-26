@@ -17,42 +17,177 @@ export interface PricePair {
 }
 
 export interface PlanPeriodDetail extends PricePair {
-  totalInr?: string;
-  totalUsd?: string;
-  periodLabel?: string;
-  originalInr?: string;
-  originalUsd?: string;
-  saveInr?: string;
-  saveUsd?: string;
+  months: number;
+  whmcsCycle: 'monthly' | 'semiannually' | 'annually';
+  amountInr: number;
+  amountUsd: number;
+  monthlyEqInr: number;
+  monthlyEqUsd: number;
+  totalInr: string;
+  totalUsd: string;
+  periodLabel: string;
+  discountInrPct: number;
+  discountUsdPct: number;
+  discountInr: string;
+  discountUsd: string;
   discount?: string;
-  firstPaymentInr?: string;
-  firstPaymentUsd?: string;
-  renewalRateInr?: string;
-  renewalRateUsd?: string;
-  renewalPaymentInr?: string;
-  renewalPaymentUsd?: string;
-  renewalInr?: string;
-  renewalUsd?: string;
-  freeDomain?: boolean;
-  freeDomainNote?: string;
-  cartUrl?: string;
+  renewalInr: string;
+  renewalUsd: string;
+  cartUrl: string;
+}
+
+export interface PlanResourceLimits {
+  websites: string;
+  storage: string;
+  bandwidth: string;
+  emailAccounts: string;
+  emailStorage: string;
+  databases: string;
+  subdomains: string;
+  ftpAccounts: string;
+  addonDomains: string;
+  parkedDomains: string;
 }
 
 export interface HostingPlan {
   id: string;
+  productId: number;
+  category: 'shared' | 'wordpress';
   name: string;
-  tagline?: string;
+  tagline: string;
+  description: string;
   badge?: string;
   isPopular?: boolean;
-  orderUrl?: string;
-  features?: string[];
+  orderUrl: string;
+  limits: PlanResourceLimits;
+  features: string[];
   pricing: {
     monthly: PlanPeriodDetail;
-    quarterly?: PlanPeriodDetail;
-    semiannual?: PlanPeriodDetail;
+    semiannual: PlanPeriodDetail;
     annual: PlanPeriodDetail;
-    biennial?: PlanPeriodDetail;
-    yearly?: PlanPeriodDetail;
+  };
+}
+
+export const WHMCS_CONFIG = {
+  checkoutBaseUrl: 'https://hostamble.com/dash/cart.php?a=add',
+  currencyIds: {
+    INR: 1 as number | null,
+    USD: 2 as number | null,
+  },
+  transactionFeePercent: 1.99,
+  pricingDisclosure:
+    'Prices shown are base hosting charges. A 1.99% transaction fee and applicable taxes may apply at checkout.',
+  feeNoticeShort: 'Applicable fees and taxes may apply.',
+};
+
+export type SupportedBillingCycle = 'monthly' | 'semiannual' | 'annual';
+export type WhmcsBillingCycle = 'monthly' | 'semiannually' | 'annually';
+
+export const BILLING_CYCLE_TO_WHMCS: Record<SupportedBillingCycle, WhmcsBillingCycle> = {
+  monthly: 'monthly',
+  semiannual: 'semiannually',
+  annual: 'annually',
+};
+
+export function buildWhmcsCheckoutUrl(
+  productId: number,
+  cycle: SupportedBillingCycle | WhmcsBillingCycle,
+  currency: 'INR' | 'USD' = 'INR'
+): string {
+  const whmcsCycle =
+    cycle in BILLING_CYCLE_TO_WHMCS
+      ? BILLING_CYCLE_TO_WHMCS[cycle as SupportedBillingCycle]
+      : (cycle as WhmcsBillingCycle);
+
+  const url = new URL(WHMCS_CONFIG.checkoutBaseUrl);
+  url.searchParams.set('pid', String(productId));
+  url.searchParams.set('billingcycle', whmcsCycle);
+
+  if (currency) {
+    const currencyId = WHMCS_CONFIG.currencyIds[currency];
+    if (typeof currencyId === 'number') {
+      url.searchParams.set('currency', String(currencyId));
+    }
+  }
+
+  return url.toString();
+}
+
+export function formatInr(amount: number): string {
+  const rounded = Math.round(amount);
+  return `₹${rounded.toLocaleString('en-IN')}`;
+}
+
+export function formatUsd(amount: number): string {
+  return `$${amount.toFixed(2)}`;
+}
+
+function calcSavingsPct(monthlyBase: number, total: number, months: number): number {
+  const baseline = monthlyBase * months;
+  if (baseline <= 0 || total >= baseline) return 0;
+  return Math.round(((baseline - total) / baseline) * 100);
+}
+
+function buildPeriodDetail(
+  productId: number,
+  cycle: SupportedBillingCycle,
+  monthlyInr: number,
+  totalInr: number,
+  monthlyUsd: number,
+  totalUsd: number
+): PlanPeriodDetail {
+  const months = cycle === 'monthly' ? 1 : cycle === 'semiannual' ? 6 : 12;
+  const whmcsCycle = BILLING_CYCLE_TO_WHMCS[cycle];
+
+  const monthlyEqInr = Math.round(totalInr / months);
+  const monthlyEqUsd = Number((totalUsd / months).toFixed(2));
+
+  const discountInrPct = calcSavingsPct(monthlyInr, totalInr, months);
+  const discountUsdPct = calcSavingsPct(monthlyUsd, totalUsd, months);
+
+  const totalInrStr = formatInr(totalInr);
+  const totalUsdStr = formatUsd(totalUsd);
+
+  let totalLabelInr = `${totalInrStr} billed monthly`;
+  let totalLabelUsd = `${totalUsdStr} billed monthly`;
+  let renewalInr = `Renews at ${totalInrStr}/month at current renewal pricing.`;
+  let renewalUsd = `Renews at ${totalUsdStr}/month at current renewal pricing.`;
+  let periodLabel = 'each month';
+
+  if (cycle === 'semiannual') {
+    totalLabelInr = `${totalInrStr} billed semi-annually`;
+    totalLabelUsd = `${totalUsdStr} billed semi-annually`;
+    renewalInr = `Renews at ${totalInrStr}/6 months at current renewal pricing.`;
+    renewalUsd = `Renews at ${totalUsdStr}/6 months at current renewal pricing.`;
+    periodLabel = 'every 6 months';
+  } else if (cycle === 'annual') {
+    totalLabelInr = `${totalInrStr} billed annually`;
+    totalLabelUsd = `${totalUsdStr} billed annually`;
+    renewalInr = `Renews at ${totalInrStr}/year at current renewal pricing.`;
+    renewalUsd = `Renews at ${totalUsdStr}/year at current renewal pricing.`;
+    periodLabel = 'every year';
+  }
+
+  return {
+    inr: formatInr(monthlyEqInr),
+    usd: formatUsd(monthlyEqUsd),
+    months,
+    whmcsCycle,
+    amountInr: totalInr,
+    amountUsd: totalUsd,
+    monthlyEqInr,
+    monthlyEqUsd,
+    totalInr: totalLabelInr,
+    totalUsd: totalLabelUsd,
+    periodLabel,
+    discountInrPct,
+    discountUsdPct,
+    discountInr: discountInrPct > 0 ? `Save ${discountInrPct}%` : '',
+    discountUsd: discountUsdPct > 0 ? `Save ${discountUsdPct}%` : '',
+    discount: discountInrPct > 0 ? `Save ${discountInrPct}%` : '',
+    renewalInr,
+    renewalUsd,
+    cartUrl: buildWhmcsCheckoutUrl(productId, cycle),
   };
 }
 
@@ -102,667 +237,283 @@ export interface DomainTld {
 /* ==============================================================================
  * 1. SHARED HOSTING PRICING
  * ============================================================================== */
-export const sharedHosting = {
-  heroStartPrice: { inr: "₹69 /mo", usd: "$0.85 /mo" },
+export const sharedHosting: {
+  heroStartPrice: PricePair;
+  plans: {
+    basic: HostingPlan;
+    starter: HostingPlan;
+    elite: HostingPlan;
+  };
+} = {
+  heroStartPrice: { inr: '₹59/mo', usd: '$1.25/mo' },
   plans: {
     basic: {
-      id: "basic",
-      name: "Shared Basic",
-      tagline: "For a first website, personal portfolio or small blog",
-      orderUrl: "https://hostamble.com/dash/cart.php?a=add&pid=32",
+      id: 'basic',
+      productId: 32,
+      category: 'shared',
+      name: 'Shared Basic',
+      tagline: 'Perfect for getting started',
+      description: 'Ideal for a first website, personal portfolio, or small blog.',
+      orderUrl: 'https://hostamble.com/dash/cart.php?a=add&pid=32',
+      limits: {
+        websites: '1',
+        storage: '10 GB',
+        bandwidth: '1 TB',
+        emailAccounts: '1',
+        emailStorage: '500 MB',
+        databases: '5',
+        subdomains: '3',
+        ftpAccounts: '2',
+        addonDomains: '0',
+        parkedDomains: '0',
+      },
       features: [
-        "1 website",
-        "10 GB SSD storage",
-        "1 TB monthly bandwidth",
-        "1 email account — 500 MB",
-        "Free SSL certificate",
-        "WordPress + Softaculous installer",
-        "5 databases + 3 subdomains",
-        "Daily backups — 3-day retention",
-        "1 standard website migration",
-        "1 domain free for 1 year — two-year plan only"
+        '1 website',
+        '10 GB storage',
+        '1 TB monthly bandwidth',
+        '1 email account',
+        '5 MySQL databases & 3 subdomains',
+        'cPanel control panel',
+        'Imunify360 security',
       ],
       pricing: {
-        monthly: {
-          inr: "₹149",
-          usd: "$1.79",
-          totalInr: "₹149 for 1 month",
-          totalUsd: "$1.79 for 1 month",
-          firstPaymentInr: "₹149 for 1 month",
-          firstPaymentUsd: "$1.79 for 1 month",
-          periodLabel: "each month",
-          renewalRateInr: "₹149",
-          renewalRateUsd: "$1.79",
-          renewalPaymentInr: "₹149/month",
-          renewalPaymentUsd: "$1.79/month",
-          renewalInr: "Renews at ₹149/month",
-          renewalUsd: "Renews at $1.79/month",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=32&billingcycle=monthly",
-          freeDomain: false
-        },
-        semiannual: {
-          inr: "₹119",
-          usd: "$1.45",
-          totalInr: "₹714 for 6 months",
-          totalUsd: "$8.70 for 6 months",
-          firstPaymentInr: "₹714 for 6 months",
-          firstPaymentUsd: "$8.70 for 6 months",
-          periodLabel: "every 6 months",
-          discount: "Save 20%",
-          renewalRateInr: "₹119",
-          renewalRateUsd: "$1.45",
-          renewalPaymentInr: "₹714 every 6 months",
-          renewalPaymentUsd: "$8.70 every 6 months",
-          renewalInr: "Renews at ₹714 / 6 mos (₹119/mo)",
-          renewalUsd: "Renews at $8.70 / 6 mos ($1.45/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=32&billingcycle=semiannually",
-          freeDomain: false
-        },
-        annual: {
-          inr: "₹99",
-          usd: "$1.19",
-          totalInr: "₹1,188 for 1 year",
-          totalUsd: "$14.28 for 1 year",
-          firstPaymentInr: "₹1,188 for 1 year",
-          firstPaymentUsd: "$14.28 for 1 year",
-          periodLabel: "every year",
-          discount: "Save 34%",
-          renewalRateInr: "₹99",
-          renewalRateUsd: "$1.19",
-          renewalPaymentInr: "₹1,188/year",
-          renewalPaymentUsd: "$14.28/year",
-          renewalInr: "Renews at ₹1,188/yr (₹99/mo)",
-          renewalUsd: "Renews at $14.28/yr ($1.19/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=32&billingcycle=annually",
-          freeDomain: false
-        },
-        biennial: {
-          inr: "₹69",
-          usd: "$0.85",
-          totalInr: "₹1,656 upfront for 2 years",
-          totalUsd: "$19.99 upfront for 2 years",
-          firstPaymentInr: "₹1,656 for 2 years",
-          firstPaymentUsd: "$19.99 for 2 years",
-          periodLabel: "billed upfront for 2 years",
-          discount: "Save 54%",
-          renewalRateInr: "₹69",
-          renewalRateUsd: "$0.85",
-          renewalPaymentInr: "₹1,656 every 2 years",
-          renewalPaymentUsd: "$19.99 every 2 years",
-          renewalInr: "Renews at ₹1,656 (₹69/mo)",
-          renewalUsd: "Renews at $19.99 ($0.85/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=32&billingcycle=biennially",
-          freeDomain: true,
-          freeDomainNote: "1 domain free for 1 year — two-year plan only"
-        }
-      }
+        monthly: buildPeriodDetail(32, 'monthly', 79, 79, 1.99, 1.99),
+        semiannual: buildPeriodDetail(32, 'semiannual', 79, 414, 1.99, 8.99),
+        annual: buildPeriodDetail(32, 'annual', 79, 708, 1.99, 14.99),
+      },
     },
     starter: {
-      id: "starter",
-      name: "Shared Starter",
-      badge: "Recommended",
+      id: 'starter',
+      productId: 33,
+      category: 'shared',
+      name: 'Shared Starter',
+      badge: 'Most Popular',
       isPopular: true,
-      tagline: "For customers managing several small websites",
-      orderUrl: "https://hostamble.com/dash/cart.php?a=add&pid=33",
+      tagline: 'Most Popular',
+      description: 'For customers managing several websites with room to grow.',
+      orderUrl: 'https://hostamble.com/dash/cart.php?a=add&pid=33',
+      limits: {
+        websites: '5',
+        storage: '30 GB',
+        bandwidth: '3 TB',
+        emailAccounts: '5',
+        emailStorage: '1 GB',
+        databases: '20',
+        subdomains: '15',
+        ftpAccounts: '5',
+        addonDomains: '4',
+        parkedDomains: '2',
+      },
       features: [
-        "5 websites",
-        "40 GB SSD storage",
-        "3 TB monthly bandwidth",
-        "5 email accounts — 1 GB each",
-        "Free SSL for all hosted websites",
-        "WordPress + Softaculous installer",
-        "LiteSpeed Server",
-        "Imunify360 security protection",
-        "Daily backups — 3-day retention",
-        "1 domain free for 1 year — two-year plan only"
+        '5 websites',
+        '30 GB storage',
+        '3 TB monthly bandwidth',
+        '5 email accounts',
+        '20 MySQL databases & 15 subdomains',
+        'cPanel control panel',
+        'Imunify360 security',
       ],
       pricing: {
-        monthly: {
-          inr: "₹249",
-          usd: "$2.99",
-          totalInr: "₹249 for 1 month",
-          totalUsd: "$2.99 for 1 month",
-          firstPaymentInr: "₹249 for 1 month",
-          firstPaymentUsd: "$2.99 for 1 month",
-          periodLabel: "each month",
-          renewalRateInr: "₹249",
-          renewalRateUsd: "$2.99",
-          renewalPaymentInr: "₹249/month",
-          renewalPaymentUsd: "$2.99/month",
-          renewalInr: "Renews at ₹249/month",
-          renewalUsd: "Renews at $2.99/month",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=33&billingcycle=monthly",
-          freeDomain: false
-        },
-        semiannual: {
-          inr: "₹199",
-          usd: "$2.39",
-          totalInr: "₹1,194 for 6 months",
-          totalUsd: "$14.34 for 6 months",
-          firstPaymentInr: "₹1,194 for 6 months",
-          firstPaymentUsd: "$14.34 for 6 months",
-          periodLabel: "every 6 months",
-          discount: "Save 20%",
-          renewalRateInr: "₹199",
-          renewalRateUsd: "$2.39",
-          renewalPaymentInr: "₹1,194 every 6 months",
-          renewalPaymentUsd: "$14.34 every 6 months",
-          renewalInr: "Renews at ₹1,194 / 6 mos (₹199/mo)",
-          renewalUsd: "Renews at $14.34 / 6 mos ($2.39/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=33&billingcycle=semiannually",
-          freeDomain: false
-        },
-        annual: {
-          inr: "₹159",
-          usd: "$1.89",
-          totalInr: "₹1,908 for 1 year",
-          totalUsd: "$22.68 for 1 year",
-          firstPaymentInr: "₹1,908 for 1 year",
-          firstPaymentUsd: "$22.68 for 1 year",
-          periodLabel: "every year",
-          discount: "Save 36%",
-          renewalRateInr: "₹159",
-          renewalRateUsd: "$1.89",
-          renewalPaymentInr: "₹1,908/year",
-          renewalPaymentUsd: "$22.68/year",
-          renewalInr: "Renews at ₹1,908/yr (₹159/mo)",
-          renewalUsd: "Renews at $22.68/yr ($1.89/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=33&billingcycle=annually",
-          freeDomain: false
-        },
-        biennial: {
-          inr: "₹119",
-          usd: "$1.45",
-          totalInr: "₹2,856 upfront for 2 years",
-          totalUsd: "$34.80 upfront for 2 years",
-          firstPaymentInr: "₹2,856 for 2 years",
-          firstPaymentUsd: "$34.80 for 2 years",
-          periodLabel: "billed upfront for 2 years",
-          discount: "Save 52%",
-          renewalRateInr: "₹119",
-          renewalRateUsd: "$1.45",
-          renewalPaymentInr: "₹2,856 every 2 years",
-          renewalPaymentUsd: "$34.80 every 2 years",
-          renewalInr: "Renews at ₹2,856 (₹119/mo)",
-          renewalUsd: "Renews at $34.80 ($1.45/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=33&billingcycle=biennially",
-          freeDomain: true,
-          freeDomainNote: "1 domain free for 1 year — two-year plan only"
-        }
-      }
+        monthly: buildPeriodDetail(33, 'monthly', 129, 129, 3.49, 3.49),
+        semiannual: buildPeriodDetail(33, 'semiannual', 129, 594, 3.49, 15.99),
+        annual: buildPeriodDetail(33, 'annual', 129, 1068, 3.49, 29.99),
+      },
     },
     elite: {
-      id: "elite",
-      name: "Shared Elite",
-      tagline: "For customers managing a larger collection of websites",
-      orderUrl: "https://hostamble.com/dash/cart.php?a=add&pid=35",
+      id: 'elite',
+      productId: 35,
+      category: 'shared',
+      name: 'Shared Elite',
+      tagline: 'Best for growing businesses',
+      description: 'For growing businesses and agencies managing multiple websites.',
+      orderUrl: 'https://hostamble.com/dash/cart.php?a=add&pid=35',
+      limits: {
+        websites: '20',
+        storage: '70 GB',
+        bandwidth: '5 TB',
+        emailAccounts: '20',
+        emailStorage: '1 GB',
+        databases: '50',
+        subdomains: '50',
+        ftpAccounts: '20',
+        addonDomains: '19',
+        parkedDomains: '5',
+      },
       features: [
-        "20 websites",
-        "100 GB NVMe SSD storage",
-        "500 GB monthly bandwidth",
-        "20 email accounts — 1 GB each",
-        "Free SSL for all hosted websites",
-        "WordPress + Softaculous installer",
-        "LiteSpeed Server",
-        "Imunify360 security protection",
-        "Daily backups — 3-day retention",
-        "1 domain free for 1 year — two-year plan only"
+        '20 websites',
+        '70 GB storage',
+        '5 TB monthly bandwidth',
+        '20 email accounts',
+        '50 MySQL databases & 50 subdomains',
+        'cPanel control panel',
+        'Imunify360 security',
       ],
       pricing: {
-        monthly: {
-          inr: "₹399",
-          usd: "$4.79",
-          totalInr: "₹399 for 1 month",
-          totalUsd: "$4.79 for 1 month",
-          firstPaymentInr: "₹399 for 1 month",
-          firstPaymentUsd: "$4.79 for 1 month",
-          periodLabel: "each month",
-          renewalRateInr: "₹399",
-          renewalRateUsd: "$4.79",
-          renewalPaymentInr: "₹399/month",
-          renewalPaymentUsd: "$4.79/month",
-          renewalInr: "Renews at ₹399/month",
-          renewalUsd: "Renews at $4.79/month",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=35&billingcycle=monthly",
-          freeDomain: false
-        },
-        semiannual: {
-          inr: "₹299",
-          usd: "$3.59",
-          totalInr: "₹1,794 for 6 months",
-          totalUsd: "$21.54 for 6 months",
-          firstPaymentInr: "₹1,794 for 6 months",
-          firstPaymentUsd: "$21.54 for 6 months",
-          periodLabel: "every 6 months",
-          discount: "Save 25%",
-          renewalRateInr: "₹299",
-          renewalRateUsd: "$3.59",
-          renewalPaymentInr: "₹1,794 every 6 months",
-          renewalPaymentUsd: "$21.54 every 6 months",
-          renewalInr: "Renews at ₹1,794 / 6 mos (₹299/mo)",
-          renewalUsd: "Renews at $21.54 / 6 mos ($3.59/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=35&billingcycle=semiannually",
-          freeDomain: false
-        },
-        annual: {
-          inr: "₹249",
-          usd: "$2.99",
-          totalInr: "₹2,988 for 1 year",
-          totalUsd: "$35.88 for 1 year",
-          firstPaymentInr: "₹2,988 for 1 year",
-          firstPaymentUsd: "$35.88 for 1 year",
-          periodLabel: "every year",
-          discount: "Save 38%",
-          renewalRateInr: "₹249",
-          renewalRateUsd: "$2.99",
-          renewalPaymentInr: "₹2,988/year",
-          renewalPaymentUsd: "$35.88/year",
-          renewalInr: "Renews at ₹2,988/yr (₹249/mo)",
-          renewalUsd: "Renews at $35.88/yr ($2.99/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=35&billingcycle=annually",
-          freeDomain: false
-        },
-        biennial: {
-          inr: "₹199",
-          usd: "$2.39",
-          totalInr: "₹4,776 upfront for 2 years",
-          totalUsd: "$57.36 upfront for 2 years",
-          firstPaymentInr: "₹4,776 for 2 years",
-          firstPaymentUsd: "$57.36 for 2 years",
-          periodLabel: "billed upfront for 2 years",
-          discount: "Save 50%",
-          renewalRateInr: "₹199",
-          renewalRateUsd: "$2.39",
-          renewalPaymentInr: "₹4,776 every 2 years",
-          renewalPaymentUsd: "$57.36 every 2 years",
-          renewalInr: "Renews at ₹4,776 (₹199/mo)",
-          renewalUsd: "Renews at $57.36 ($2.39/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=35&billingcycle=biennially",
-          freeDomain: true,
-          freeDomainNote: "1 domain free for 1 year — two-year plan only"
-        }
-      }
-    }
-  }
+        monthly: buildPeriodDetail(35, 'monthly', 179, 179, 4.99, 4.99),
+        semiannual: buildPeriodDetail(35, 'semiannual', 179, 834, 4.99, 23.99),
+        annual: buildPeriodDetail(35, 'annual', 179, 1428, 4.99, 44.99),
+      },
+    },
+  },
 };
 
 /* ==============================================================================
  * 2. WORDPRESS HOSTING PRICING
  * ============================================================================== */
-export const wordpressHosting = {
-  heroStartPrice: { inr: "₹69 /mo", usd: "$0.85 /mo" },
+export const wordpressHosting: {
+  heroStartPrice: PricePair;
+  plans: {
+    starter: HostingPlan;
+    essential: HostingPlan;
+    growth: HostingPlan;
+    prime: HostingPlan;
+  };
+} = {
+  heroStartPrice: { inr: '₹69/mo', usd: '$1.67/mo' },
   plans: {
     starter: {
-      id: "starter",
-      name: "WordPress Starter",
-      tagline: "For one small WordPress website",
-      orderUrl: "https://hostamble.com/dash/cart.php?a=add&pid=36",
+      id: 'starter',
+      productId: 36,
+      category: 'wordpress',
+      name: 'WordPress Starter',
+      tagline: 'For your first WordPress website',
+      description: 'Built for a single WordPress website with cPanel and Imunify360.',
+      orderUrl: 'https://hostamble.com/dash/cart.php?a=add&pid=36',
+      limits: {
+        websites: '1',
+        storage: '5 GB',
+        bandwidth: '100 GB',
+        emailAccounts: '1',
+        emailStorage: '500 MB',
+        databases: '5',
+        subdomains: '3',
+        ftpAccounts: '2',
+        addonDomains: '0',
+        parkedDomains: '0',
+      },
       features: [
-        "1 WordPress website",
-        "5 GB NVMe SSD storage",
-        "50 GB monthly bandwidth",
-        "1 email account — 500 MB",
-        "Free SSL certificate",
-        "WordPress + Softaculous with automatic core updates",
-        "LiteSpeed Server + configured LiteSpeed Cache",
-        "Imunify360 security protection",
-        "Daily backups — 3-day retention",
-        "1 domain free for 1 year — two-year plan only"
+        '1 website',
+        '5 GB storage',
+        '100 GB monthly bandwidth',
+        '1 email account',
+        '5 MySQL databases & 3 subdomains',
+        'cPanel control panel',
+        'Imunify360 security',
       ],
       pricing: {
-        monthly: {
-          inr: "₹149",
-          usd: "$1.79",
-          totalInr: "₹149 for 1 month",
-          totalUsd: "$1.79 for 1 month",
-          firstPaymentInr: "₹149 for 1 month",
-          firstPaymentUsd: "$1.79 for 1 month",
-          periodLabel: "each month",
-          renewalRateInr: "₹149",
-          renewalRateUsd: "$1.79",
-          renewalPaymentInr: "₹149/month",
-          renewalPaymentUsd: "$1.79/month",
-          renewalInr: "Renews at ₹149/month",
-          renewalUsd: "Renews at $1.79/month",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=36&billingcycle=monthly",
-          freeDomain: false
-        },
-        semiannual: {
-          inr: "₹119",
-          usd: "$1.45",
-          totalInr: "₹714 for 6 months",
-          totalUsd: "$8.70 for 6 months",
-          firstPaymentInr: "₹714 for 6 months",
-          firstPaymentUsd: "$8.70 for 6 months",
-          periodLabel: "every 6 months",
-          discount: "Save 20%",
-          renewalRateInr: "₹119",
-          renewalRateUsd: "$1.45",
-          renewalPaymentInr: "₹714 every 6 months",
-          renewalPaymentUsd: "$8.70 every 6 months",
-          renewalInr: "Renews at ₹714 / 6 mos (₹119/mo)",
-          renewalUsd: "Renews at $8.70 / 6 mos ($1.45/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=36&billingcycle=semiannually",
-          freeDomain: false
-        },
-        annual: {
-          inr: "₹99",
-          usd: "$1.19",
-          totalInr: "₹1,188 for 1 year",
-          totalUsd: "$14.28 for 1 year",
-          firstPaymentInr: "₹1,188 for 1 year",
-          firstPaymentUsd: "$14.28 for 1 year",
-          periodLabel: "every year",
-          discount: "Save 34%",
-          renewalRateInr: "₹99",
-          renewalRateUsd: "$1.19",
-          renewalPaymentInr: "₹1,188/year",
-          renewalPaymentUsd: "$14.28/year",
-          renewalInr: "Renews at ₹1,188/yr (₹99/mo)",
-          renewalUsd: "Renews at $14.28/yr ($1.19/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=36&billingcycle=annually",
-          freeDomain: false
-        },
-        biennial: {
-          inr: "₹69",
-          usd: "$0.85",
-          totalInr: "₹1,656 upfront for 2 years",
-          totalUsd: "$19.99 upfront for 2 years",
-          firstPaymentInr: "₹1,656 for 2 years",
-          firstPaymentUsd: "$19.99 for 2 years",
-          periodLabel: "billed upfront for 2 years",
-          discount: "Save 54%",
-          renewalRateInr: "₹69",
-          renewalRateUsd: "$0.85",
-          renewalPaymentInr: "₹1,656 every 2 years",
-          renewalPaymentUsd: "$19.99 every 2 years",
-          renewalInr: "Renews at ₹1,656 (₹69/mo)",
-          renewalUsd: "Renews at $19.99 ($0.85/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=36&billingcycle=biennially",
-          freeDomain: true,
-          freeDomainNote: "1 domain free for 1 year — two-year plan only"
-        }
-      }
+        monthly: buildPeriodDetail(36, 'monthly', 99, 99, 2.49, 2.49),
+        semiannual: buildPeriodDetail(36, 'semiannual', 99, 534, 2.49, 11.99),
+        annual: buildPeriodDetail(36, 'annual', 99, 828, 2.49, 19.99),
+      },
     },
     essential: {
-      id: "essential",
-      name: "WordPress Essential",
-      badge: "Recommended",
+      id: 'essential',
+      productId: 37,
+      category: 'wordpress',
+      name: 'WordPress Essential',
+      badge: 'Most Popular',
       isPopular: true,
-      tagline: "For customers managing several small websites",
-      orderUrl: "https://hostamble.com/dash/cart.php?a=add&pid=37",
+      tagline: 'Most Popular',
+      description: 'For customers managing up to three WordPress websites.',
+      orderUrl: 'https://hostamble.com/dash/cart.php?a=add&pid=37',
+      limits: {
+        websites: '3',
+        storage: '15 GB',
+        bandwidth: '500 GB',
+        emailAccounts: '3',
+        emailStorage: '1 GB',
+        databases: '10',
+        subdomains: '10',
+        ftpAccounts: '3',
+        addonDomains: '2',
+        parkedDomains: '1',
+      },
       features: [
-        "3 WordPress websites",
-        "20 GB NVMe SSD storage",
-        "100 GB monthly bandwidth",
-        "3 email accounts — 1 GB each",
-        "Free SSL for all hosted websites",
-        "WordPress + Softaculous with automatic core updates",
-        "LiteSpeed Server + configured LiteSpeed Cache",
-        "Imunify360 security protection",
-        "Daily backups — 7-day retention",
-        "1 domain free for 1 year — two-year plan only"
+        '3 websites',
+        '15 GB storage',
+        '500 GB monthly bandwidth',
+        '3 email accounts',
+        '10 MySQL databases & 10 subdomains',
+        'cPanel control panel',
+        'Imunify360 security',
       ],
       pricing: {
-        monthly: {
-          inr: "₹249",
-          usd: "$2.99",
-          totalInr: "₹249 for 1 month",
-          totalUsd: "$2.99 for 1 month",
-          firstPaymentInr: "₹249 for 1 month",
-          firstPaymentUsd: "$2.99 for 1 month",
-          periodLabel: "each month",
-          renewalRateInr: "₹249",
-          renewalRateUsd: "$2.99",
-          renewalPaymentInr: "₹249/month",
-          renewalPaymentUsd: "$2.99/month",
-          renewalInr: "Renews at ₹249/month",
-          renewalUsd: "Renews at $2.99/month",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=37&billingcycle=monthly",
-          freeDomain: false
-        },
-        semiannual: {
-          inr: "₹199",
-          usd: "$2.39",
-          totalInr: "₹1,194 for 6 months",
-          totalUsd: "$14.34 for 6 months",
-          firstPaymentInr: "₹1,194 for 6 months",
-          firstPaymentUsd: "$14.34 for 6 months",
-          periodLabel: "every 6 months",
-          discount: "Save 20%",
-          renewalRateInr: "₹199",
-          renewalRateUsd: "$2.39",
-          renewalPaymentInr: "₹1,194 every 6 months",
-          renewalPaymentUsd: "$14.34 every 6 months",
-          renewalInr: "Renews at ₹1,194 / 6 mos (₹199/mo)",
-          renewalUsd: "Renews at $14.34 / 6 mos ($2.39/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=37&billingcycle=semiannually",
-          freeDomain: false
-        },
-        annual: {
-          inr: "₹159",
-          usd: "$1.89",
-          totalInr: "₹1,908 for 1 year",
-          totalUsd: "$22.68 for 1 year",
-          firstPaymentInr: "₹1,908 for 1 year",
-          firstPaymentUsd: "$22.68 for 1 year",
-          periodLabel: "every year",
-          discount: "Save 36%",
-          renewalRateInr: "₹159",
-          renewalRateUsd: "$1.89",
-          renewalPaymentInr: "₹1,908/year",
-          renewalPaymentUsd: "$22.68/year",
-          renewalInr: "Renews at ₹1,908/yr (₹159/mo)",
-          renewalUsd: "Renews at $22.68/yr ($1.89/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=37&billingcycle=annually",
-          freeDomain: false
-        },
-        biennial: {
-          inr: "₹119",
-          usd: "$1.45",
-          totalInr: "₹2,856 upfront for 2 years",
-          totalUsd: "$34.80 upfront for 2 years",
-          firstPaymentInr: "₹2,856 for 2 years",
-          firstPaymentUsd: "$34.80 for 2 years",
-          periodLabel: "billed upfront for 2 years",
-          discount: "Save 52%",
-          renewalRateInr: "₹119",
-          renewalRateUsd: "$1.45",
-          renewalPaymentInr: "₹2,856 every 2 years",
-          renewalPaymentUsd: "$34.80 every 2 years",
-          renewalInr: "Renews at ₹2,856 (₹119/mo)",
-          renewalUsd: "Renews at $34.80 ($1.45/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=37&billingcycle=biennially",
-          freeDomain: true,
-          freeDomainNote: "1 domain free for 1 year — two-year plan only"
-        }
-      }
+        monthly: buildPeriodDetail(37, 'monthly', 129, 129, 3.49, 3.49),
+        semiannual: buildPeriodDetail(37, 'semiannual', 129, 654, 3.49, 15.99),
+        annual: buildPeriodDetail(37, 'annual', 129, 1068, 3.49, 29.99),
+      },
     },
     growth: {
-      id: "growth",
-      name: "WordPress Growth",
-      tagline: "For customers managing up to ten WordPress websites",
-      orderUrl: "https://hostamble.com/dash/cart.php?a=add&pid=38",
+      id: 'growth',
+      productId: 38,
+      category: 'wordpress',
+      name: 'WordPress Growth',
+      tagline: 'For growing WordPress websites',
+      description: 'For growing WordPress websites with up to ten sites.',
+      orderUrl: 'https://hostamble.com/dash/cart.php?a=add&pid=38',
+      limits: {
+        websites: '10',
+        storage: '30 GB',
+        bandwidth: '1 TB',
+        emailAccounts: '10',
+        emailStorage: '1 GB',
+        databases: '25',
+        subdomains: '15',
+        ftpAccounts: '10',
+        addonDomains: '9',
+        parkedDomains: '3',
+      },
       features: [
-        "10 WordPress websites",
-        "40 GB NVMe SSD storage",
-        "250 GB monthly bandwidth",
-        "10 email accounts — 1 GB each",
-        "Free SSL for all hosted websites",
-        "WordPress + Softaculous with automatic core updates",
-        "LiteSpeed Server + configured LiteSpeed Cache",
-        "Imunify360 security protection",
-        "Daily backups — 7-day retention",
-        "1 domain free for 1 year — two-year plan only"
+        '10 websites',
+        '30 GB storage',
+        '1 TB monthly bandwidth',
+        '10 email accounts',
+        '25 MySQL databases & 15 subdomains',
+        'cPanel control panel',
+        'Imunify360 security',
       ],
       pricing: {
-        monthly: {
-          inr: "₹349",
-          usd: "$4.19",
-          totalInr: "₹349 for 1 month",
-          totalUsd: "$4.19 for 1 month",
-          firstPaymentInr: "₹349 for 1 month",
-          firstPaymentUsd: "$4.19 for 1 month",
-          periodLabel: "each month",
-          renewalRateInr: "₹349",
-          renewalRateUsd: "$4.19",
-          renewalPaymentInr: "₹349/month",
-          renewalPaymentUsd: "$4.19/month",
-          renewalInr: "Renews at ₹349/month",
-          renewalUsd: "Renews at $4.19/month",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=38&billingcycle=monthly",
-          freeDomain: false
-        },
-        semiannual: {
-          inr: "₹269",
-          usd: "$3.25",
-          totalInr: "₹1,614 for 6 months",
-          totalUsd: "$19.50 for 6 months",
-          firstPaymentInr: "₹1,614 for 6 months",
-          firstPaymentUsd: "$19.50 for 6 months",
-          periodLabel: "every 6 months",
-          discount: "Save 23%",
-          renewalRateInr: "₹269",
-          renewalRateUsd: "$3.25",
-          renewalPaymentInr: "₹1,614 every 6 months",
-          renewalPaymentUsd: "$19.50 every 6 months",
-          renewalInr: "Renews at ₹1,614 / 6 mos (₹269/mo)",
-          renewalUsd: "Renews at $19.50 / 6 mos ($3.25/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=38&billingcycle=semiannually",
-          freeDomain: false
-        },
-        annual: {
-          inr: "₹219",
-          usd: "$2.65",
-          totalInr: "₹2,628 for 1 year",
-          totalUsd: "$31.80 for 1 year",
-          firstPaymentInr: "₹2,628 for 1 year",
-          firstPaymentUsd: "$31.80 for 1 year",
-          periodLabel: "every year",
-          discount: "Save 37%",
-          renewalRateInr: "₹219",
-          renewalRateUsd: "$2.65",
-          renewalPaymentInr: "₹2,628/year",
-          renewalPaymentUsd: "$31.80/year",
-          renewalInr: "Renews at ₹2,628/yr (₹219/mo)",
-          renewalUsd: "Renews at $31.80/yr ($2.65/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=38&billingcycle=annually",
-          freeDomain: false
-        },
-        biennial: {
-          inr: "₹169",
-          usd: "$2.05",
-          totalInr: "₹4,056 upfront for 2 years",
-          totalUsd: "$49.20 upfront for 2 years",
-          firstPaymentInr: "₹4,056 for 2 years",
-          firstPaymentUsd: "$49.20 for 2 years",
-          periodLabel: "billed upfront for 2 years",
-          discount: "Save 52%",
-          renewalRateInr: "₹169",
-          renewalRateUsd: "$2.05",
-          renewalPaymentInr: "₹4,056 every 2 years",
-          renewalPaymentUsd: "$49.20 every 2 years",
-          renewalInr: "Renews at ₹4,056 (₹169/mo)",
-          renewalUsd: "Renews at $49.20 ($2.05/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=38&billingcycle=biennially",
-          freeDomain: true,
-          freeDomainNote: "1 domain free for 1 year — two-year plan only"
-        }
-      }
+        monthly: buildPeriodDetail(38, 'monthly', 169, 169, 4.49, 4.49),
+        semiannual: buildPeriodDetail(38, 'semiannual', 169, 894, 4.49, 21.99),
+        annual: buildPeriodDetail(38, 'annual', 169, 1428, 4.49, 39.99),
+      },
     },
     prime: {
-      id: "prime",
-      name: "WordPress Prime",
-      tagline: "For customers managing up to twenty WordPress websites with longer backup retention",
-      orderUrl: "https://hostamble.com/dash/cart.php?a=add&pid=39",
+      id: 'prime',
+      productId: 39,
+      category: 'wordpress',
+      name: 'WordPress Prime',
+      tagline: 'For multiple WordPress projects',
+      description: 'For multiple WordPress projects with 70 GB storage and 3 TB bandwidth.',
+      orderUrl: 'https://hostamble.com/dash/cart.php?a=add&pid=39',
+      limits: {
+        websites: '20',
+        storage: '70 GB',
+        bandwidth: '3 TB',
+        emailAccounts: '20',
+        emailStorage: '1 GB',
+        databases: '50',
+        subdomains: '20',
+        ftpAccounts: '20',
+        addonDomains: '19',
+        parkedDomains: '5',
+      },
       features: [
-        "20 WordPress websites",
-        "100 GB NVMe SSD storage",
-        "500 GB monthly bandwidth",
-        "20 email accounts — 1 GB each",
-        "Free SSL for all hosted websites",
-        "WordPress + Softaculous with automatic core updates",
-        "LiteSpeed Server + configured LiteSpeed Cache",
-        "Imunify360 security protection",
-        "Daily backups — 14-day retention",
-        "1 domain free for 1 year — two-year plan only"
+        '20 websites',
+        '70 GB storage',
+        '3 TB monthly bandwidth',
+        '20 email accounts',
+        '50 MySQL databases & 20 subdomains',
+        'cPanel control panel',
+        'Imunify360 security',
       ],
       pricing: {
-        monthly: {
-          inr: "₹499",
-          usd: "$5.99",
-          totalInr: "₹499 for 1 month",
-          totalUsd: "$5.99 for 1 month",
-          firstPaymentInr: "₹499 for 1 month",
-          firstPaymentUsd: "$5.99 for 1 month",
-          periodLabel: "each month",
-          renewalRateInr: "₹499",
-          renewalRateUsd: "$5.99",
-          renewalPaymentInr: "₹499/month",
-          renewalPaymentUsd: "$5.99/month",
-          renewalInr: "Renews at ₹499/month",
-          renewalUsd: "Renews at $5.99/month",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=39&billingcycle=monthly",
-          freeDomain: false
-        },
-        semiannual: {
-          inr: "₹399",
-          usd: "$4.79",
-          totalInr: "₹2,394 for 6 months",
-          totalUsd: "$28.74 for 6 months",
-          firstPaymentInr: "₹2,394 for 6 months",
-          firstPaymentUsd: "$28.74 for 6 months",
-          periodLabel: "every 6 months",
-          discount: "Save 20%",
-          renewalRateInr: "₹399",
-          renewalRateUsd: "$4.79",
-          renewalPaymentInr: "₹2,394 every 6 months",
-          renewalPaymentUsd: "$28.74 every 6 months",
-          renewalInr: "Renews at ₹2,394 / 6 mos (₹399/mo)",
-          renewalUsd: "Renews at $28.74 / 6 mos ($4.79/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=39&billingcycle=semiannually",
-          freeDomain: false
-        },
-        annual: {
-          inr: "₹299",
-          usd: "$3.59",
-          totalInr: "₹3,588 for 1 year",
-          totalUsd: "$43.08 for 1 year",
-          firstPaymentInr: "₹3,588 for 1 year",
-          firstPaymentUsd: "$43.08 for 1 year",
-          periodLabel: "every year",
-          discount: "Save 40%",
-          renewalRateInr: "₹299",
-          renewalRateUsd: "$3.59",
-          renewalPaymentInr: "₹3,588/year",
-          renewalPaymentUsd: "$43.08/year",
-          renewalInr: "Renews at ₹3,588/yr (₹299/mo)",
-          renewalUsd: "Renews at $43.08/yr ($3.59/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=39&billingcycle=annually",
-          freeDomain: false
-        },
-        biennial: {
-          inr: "₹249",
-          usd: "$2.99",
-          totalInr: "₹5,976 upfront for 2 years",
-          totalUsd: "$71.76 upfront for 2 years",
-          firstPaymentInr: "₹5,976 for 2 years",
-          firstPaymentUsd: "$71.76 for 2 years",
-          periodLabel: "billed upfront for 2 years",
-          discount: "Save 50%",
-          renewalRateInr: "₹249",
-          renewalRateUsd: "$2.99",
-          renewalPaymentInr: "₹5,976 every 2 years",
-          renewalPaymentUsd: "$71.76 every 2 years",
-          renewalInr: "Renews at ₹5,976 (₹249/mo)",
-          renewalUsd: "Renews at $71.76 ($2.99/mo)",
-          cartUrl: "https://hostamble.com/dash/cart.php?a=add&pid=39&billingcycle=biennially",
-          freeDomain: true,
-          freeDomainNote: "1 domain free for 1 year — two-year plan only"
-        }
-      }
-    }
-  }
+        monthly: buildPeriodDetail(39, 'monthly', 219, 219, 5.49, 5.49),
+        semiannual: buildPeriodDetail(39, 'semiannual', 219, 1134, 5.49, 26.99),
+        annual: buildPeriodDetail(39, 'annual', 219, 1788, 5.49, 49.99),
+      },
+    },
+  },
 };
 
 // Aliases for any legacy references
@@ -775,25 +526,61 @@ export const wordpressHosting = {
  * TECHNICAL SPECIFICATIONS COMPARISON DATA
  * (Kept in separate comparison table below cards)
  * ============================================================================== */
-export interface PlanSpecDetail {
+export interface PlanSpecDetail extends PlanResourceLimits {
   planName: string;
   planId: string;
-  databases: string;
-  subdomains: string;
-  migrations: string;
+  isPopular?: boolean;
+  emailHourlyLimit: string;
 }
 
 export const sharedPlanSpecs: PlanSpecDetail[] = [
-  { planName: "Shared Basic", planId: "basic", databases: "5", subdomains: "3", migrations: "1" },
-  { planName: "Shared Starter", planId: "starter", databases: "10", subdomains: "15", migrations: "Up to 3" },
-  { planName: "Shared Elite", planId: "elite", databases: "40", subdomains: "50", migrations: "Up to 5" }
+  {
+    planName: 'Shared Basic',
+    planId: 'basic',
+    ...sharedHosting.plans.basic.limits,
+    emailHourlyLimit: '50/domain',
+  },
+  {
+    planName: 'Shared Starter',
+    planId: 'starter',
+    isPopular: true,
+    ...sharedHosting.plans.starter.limits,
+    emailHourlyLimit: '50/domain',
+  },
+  {
+    planName: 'Shared Elite',
+    planId: 'elite',
+    ...sharedHosting.plans.elite.limits,
+    emailHourlyLimit: '50/domain',
+  },
 ];
 
 export const wordpressPlanSpecs: PlanSpecDetail[] = [
-  { planName: "WordPress Starter", planId: "starter", databases: "2", subdomains: "5", migrations: "1" },
-  { planName: "WordPress Essential", planId: "essential", databases: "5", subdomains: "10", migrations: "Up to 3" },
-  { planName: "WordPress Growth", planId: "growth", databases: "20", subdomains: "25", migrations: "Up to 5" },
-  { planName: "WordPress Prime", planId: "prime", databases: "40", subdomains: "50", migrations: "Up to 10" }
+  {
+    planName: 'WordPress Starter',
+    planId: 'starter',
+    ...wordpressHosting.plans.starter.limits,
+    emailHourlyLimit: '50/domain',
+  },
+  {
+    planName: 'WordPress Essential',
+    planId: 'essential',
+    isPopular: true,
+    ...wordpressHosting.plans.essential.limits,
+    emailHourlyLimit: '50/domain',
+  },
+  {
+    planName: 'WordPress Growth',
+    planId: 'growth',
+    ...wordpressHosting.plans.growth.limits,
+    emailHourlyLimit: '50/domain',
+  },
+  {
+    planName: 'WordPress Prime',
+    planId: 'prime',
+    ...wordpressHosting.plans.prime.limits,
+    emailHourlyLimit: '50/domain',
+  },
 ];
 
 /* ==============================================================================
